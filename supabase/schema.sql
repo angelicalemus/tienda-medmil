@@ -1,0 +1,75 @@
+-- =========================================================
+-- Esquema para la tienda (pegar completo en Supabase → SQL Editor → Run)
+-- =========================================================
+
+create extension if not exists "pgcrypto";
+
+-- ---------- Productos de entrega inmediata ----------
+create table if not exists public.products (
+  id          uuid primary key default gen_random_uuid(),
+  name        text not null,
+  size        text not null default 'Única',
+  price       numeric(10,2) not null check (price >= 0),
+  stock       integer not null default 0 check (stock >= 0),
+  category    text not null check (category in ('Ropa','Accesorios','Hogar','Belleza')),
+  image_url   text,
+  is_sold_out boolean not null default false,
+  created_at  timestamptz not null default now()
+);
+
+-- ---------- Encargos / pedidos de clientas ----------
+create table if not exists public.orders (
+  id            uuid primary key default gen_random_uuid(),
+  customer_name text not null,
+  platform      text not null check (platform in ('SHEIN','Temu')),
+  description   text not null default '',
+  cycle         text,
+  total         numeric(10,2) not null default 0 check (total >= 0),
+  deposit       numeric(10,2) not null default 0 check (deposit >= 0),
+  balance       numeric(10,2) generated always as (total - deposit) stored,
+  status        text not null default 'pendiente'
+                check (status in ('pendiente','pedido','en_camino','listo','entregado')),
+  created_at    timestamptz not null default now()
+);
+create index if not exists orders_status_idx on public.orders (status);
+create index if not exists orders_cycle_idx  on public.orders (cycle);
+
+-- ---------- Tarifas del cotizador ----------
+create table if not exists public.quote_rates (
+  id                 uuid primary key default gen_random_uuid(),
+  label              text not null,
+  commission_percent numeric(6,2) not null default 30 check (commission_percent >= 0),
+  fixed_fee          numeric(10,2) not null default 0 check (fixed_fee >= 0),
+  sort_order         integer not null default 0
+);
+
+insert into public.quote_rates (label, commission_percent, fixed_fee, sort_order)
+select * from (values
+  ('Ropa ligera', 30, 2, 1),
+  ('Zapatos / Bolsos', 30, 5, 2),
+  ('Hogar pesado', 35, 8, 3),
+  ('Belleza / Accesorios pequeños', 25, 1.5, 4)
+) as v(label, commission_percent, fixed_fee, sort_order)
+where not exists (select 1 from public.quote_rates);
+
+-- ---------- Seguridad (RLS) ----------
+-- El público solo puede LEER productos y tarifas. Los pedidos son privados.
+-- Todas las escrituras se hacen desde el servidor con la service role key.
+alter table public.products    enable row level security;
+alter table public.orders      enable row level security;
+alter table public.quote_rates enable row level security;
+
+drop policy if exists "Public read products" on public.products;
+create policy "Public read products" on public.products for select using (true);
+
+drop policy if exists "Public read quote_rates" on public.quote_rates;
+create policy "Public read quote_rates" on public.quote_rates for select using (true);
+
+-- ---------- Almacenamiento de imágenes ----------
+insert into storage.buckets (id, name, public)
+values ('product-images', 'product-images', true)
+on conflict (id) do update set public = true;
+
+drop policy if exists "Public read product images" on storage.objects;
+create policy "Public read product images" on storage.objects
+  for select using (bucket_id = 'product-images');
