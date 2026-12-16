@@ -1,6 +1,38 @@
 # Tienda de entrega inmediata + encargos SHEIN / Temu
 
-Next.js 15 (App Router) · React 19 · Tailwind CSS v4 · [@caeher/meridian-ui](https://www.npmjs.com/package/@caeher/meridian-ui) · Lucide · Supabase. Mobile-first.
+Aplicación web **mobile-first** para una tienda que vende productos de entrega inmediata y gestiona encargos de SHEIN y Temu. Está pensada para abrirse desde enlaces de TikTok e Instagram: la clienta compra o cotiza en segundos y el pedido llega por WhatsApp.
+
+**Stack:** Next.js 15 (App Router, Server Actions) · React 19 · TypeScript · Tailwind CSS v4 · [@caeher/meridian-ui](https://www.npmjs.com/package/@caeher/meridian-ui) · Lucide · Supabase (Postgres + Storage).
+
+<p>
+  <img src="docs/screenshots/tienda.png" width="200" alt="Catálogo" />
+  <img src="docs/screenshots/carrito.png" width="200" alt="Carrito" />
+  <img src="docs/screenshots/cotizador.png" width="200" alt="Cotizador" />
+</p>
+<p>
+  <img src="docs/screenshots/login.png" width="200" alt="Login del panel" />
+  <img src="docs/screenshots/admin-pedidos.png" width="200" alt="Panel: pedidos" />
+  <img src="docs/screenshots/admin-catalogo.png" width="200" alt="Panel: catálogo" />
+</p>
+
+## Funcionalidades
+
+- **Catálogo de entrega inmediata:** búsqueda, filtro por categoría, stock y estado agotado.
+- **Carrito y checkout por WhatsApp:** mensaje prellenado con productos, tallas, total, nombre y punto de entrega.
+- **Cotizador SHEIN / Temu:** precio final calculado con una fórmula editable desde el panel.
+- **Panel de administración** protegido por contraseña (cookie httpOnly firmada con HMAC):
+  - Catálogo con subida de fotos a Supabase Storage, stock y agotados.
+  - Encargos con anticipo, saldo automático, ciclos y estados por color.
+  - Tarifas del cotizador por tipo de artículo.
+- **Modo demo:** sin claves de Supabase funciona con datos de prueba en memoria.
+- **Efectos de Meridian UI:** `WaveBackground`, `NoiseOverlay`, `BorderBeam` y confeti, respetando `prefers-reduced-motion`.
+
+## Arquitectura
+
+- Las lecturas y escrituras ocurren en el servidor (Server Components y Server Actions). La `service_role` key nunca llega al navegador.
+- `src/lib/data.ts` decide entre Supabase y los datos de prueba según las variables de entorno.
+- El middleware protege `/admin/*`.
+- RLS en Supabase: el público solo puede leer productos y tarifas; los pedidos son privados.
 
 ## Rutas
 
