@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Link as LinkIcon, MessageCircle, Minus, Plus } from "lucide-react";
+import { BorderBeam, NoiseOverlay } from "@caeher/meridian-ui";
 import { formatUSD, PLATFORMS, STORE_NAME, whatsappUrl } from "@/lib/config";
 import { calcQuote } from "@/lib/quote";
 import type { QuoteRate } from "@/lib/types";
@@ -122,7 +123,9 @@ export function QuoteForm({ rates }: { rates: QuoteRate[] }) {
         <input value={details} onChange={(e) => setDetails(e.target.value)} placeholder="Ej. Talla M, color negro" className="input" />
       </label>
 
-      <div className="rounded-3xl bg-gradient-to-br from-rose-50 via-white to-amber-50 p-5 ring-1 ring-neutral-100">
+      <div className="fx-surface overflow-hidden rounded-3xl bg-gradient-to-br from-rose-50 via-white to-amber-50 p-5 ring-1 ring-neutral-100">
+        <NoiseOverlay layer="under" opacity={0.14} />
+        {valid && <BorderBeam size={120} duration={7} colorFrom="#fb7185" colorTo="#fdba74" />}
         <div className="space-y-1.5 text-sm text-neutral-600">
           <Row label={`Precio del producto${q.qty > 1 ? ` (×${q.qty})` : ""}`} value={formatUSD(q.subtotal)} />
           <Row label="Servicio y envío" value={formatUSD(q.commission + q.fee)} />

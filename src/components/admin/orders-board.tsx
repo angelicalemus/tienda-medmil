@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { useFormState } from "react-dom";
+import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { ExternalLink, Pencil, Plus, Trash, X } from "lucide-react";
 import { createOrder, deleteOrder, editOrder, setOrderStatus } from "@/app/actions/admin";
+import { Badge, StatCard, StatGrid } from "@caeher/meridian-ui";
 import { formatUSD, ORDER_STATUSES, PLATFORMS, statusMeta } from "@/lib/config";
 import type { ActionState, Order, OrderStatus } from "@/lib/types";
 import { FormMessage, SubmitButton } from "./submit-button";
@@ -32,11 +32,11 @@ export function OrdersBoard({ orders }: { orders: Order[] }) {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        <Stat label="Total a cobrar" value={formatUSD(totals.total)} />
-        <Stat label="Anticipos" value={formatUSD(totals.deposit)} tone="text-emerald-600" />
-        <Stat label="Saldo pendiente" value={formatUSD(totals.balance)} tone="text-rose-600" />
-      </div>
+      <StatGrid className="grid-cols-3 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-3">
+        <StatCard className="rounded-2xl p-3 sm:p-4" label="Total a cobrar" value={<span className="text-base sm:text-2xl">{formatUSD(totals.total)}</span>} sub={`${filtered.length} pedidos`} />
+        <StatCard className="rounded-2xl p-3 sm:p-4" label="Anticipos" value={<span className="text-base text-emerald-600 sm:text-2xl">{formatUSD(totals.deposit)}</span>} />
+        <StatCard className="rounded-2xl p-3 sm:p-4" label="Saldo pendiente" value={<span className="text-base text-rose-600 sm:text-2xl">{formatUSD(totals.balance)}</span>} />
+      </StatGrid>
 
       {showNew ? (
         <NewOrder cycles={cycles} onClose={() => setShowNew(false)} />
@@ -85,17 +85,8 @@ export function OrdersBoard({ orders }: { orders: Order[] }) {
   );
 }
 
-function Stat({ label, value, tone = "text-neutral-900" }: { label: string; value: string; tone?: string }) {
-  return (
-    <div className="rounded-2xl bg-white p-3 ring-1 ring-neutral-100 sm:p-4">
-      <p className="text-[11px] text-neutral-500 sm:text-xs">{label}</p>
-      <p className={`mt-0.5 text-base font-semibold tracking-tight sm:text-xl ${tone}`}>{value}</p>
-    </div>
-  );
-}
-
 function NewOrder({ cycles, onClose }: { cycles: string[]; onClose: () => void }) {
-  const [state, action] = useFormState(createOrder, {});
+  const [state, action] = useActionState(createOrder, {});
   const ref = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (state.ok) ref.current?.reset();
@@ -192,7 +183,7 @@ function OrderCard({ order: o, cycles }: { order: Order; cycles: string[] }) {
   const [editing, setEditing] = useState(false);
   const [pending, start] = useTransition();
   const meta = statusMeta(o.status);
-  const [state, action] = useFormState(editOrder.bind(null, o.id) as (s: ActionState, fd: FormData) => Promise<ActionState>, {});
+  const [state, action] = useActionState(editOrder.bind(null, o.id) as (s: ActionState, fd: FormData) => Promise<ActionState>, {});
 
   useEffect(() => {
     if (state.ok) setEditing(false);
@@ -220,9 +211,9 @@ function OrderCard({ order: o, cycles }: { order: Order; cycles: string[] }) {
         <div className="min-w-0">
           <h3 className="truncate font-semibold">{o.customer_name}</h3>
           <p className="text-xs text-neutral-500">
-            <span className={`mr-1.5 rounded-md px-1.5 py-0.5 text-[10px] font-bold ${o.platform === "SHEIN" ? "bg-neutral-900 text-white" : "bg-orange-500 text-white"}`}>
+            <Badge variant="solid" className={`mr-1.5 px-1.5 text-[10px] font-bold ${o.platform === "SHEIN" ? "bg-neutral-900 text-white" : "bg-orange-500 text-white"}`}>
               {o.platform}
-            </span>
+            </Badge>
             {o.cycle ?? "Sin ciclo"} · {new Date(o.created_at).toLocaleDateString("es-SV", { day: "numeric", month: "short" })}
           </p>
         </div>

@@ -1,6 +1,6 @@
 # Tienda de entrega inmediata + encargos SHEIN / Temu
 
-Next.js 14 (App Router) · Tailwind CSS · Lucide · Supabase. Mobile-first.
+Next.js 15 (App Router) · React 19 · Tailwind CSS v4 · [@caeher/meridian-ui](https://www.npmjs.com/package/@caeher/meridian-ui) · Lucide · Supabase. Mobile-first.
 
 ## Rutas
 
@@ -24,7 +24,7 @@ Sin variables de Supabase la app funciona en **modo demo** con datos de prueba e
 ## Configurar Supabase
 
 1. Crea un proyecto en https://supabase.com.
-2. Ve a **SQL Editor → New query**, pega el contenido de [`supabase/schema.sql`](supabase/schema.sql) y presiona **Run**.
+2. Ve a **SQL Editor → New query**, pega el contenido de [`supabase/schema.sql`](supabase/schema.sql) y presiona **Run**. Incluye los `grant` que los proyectos nuevos de Supabase necesitan para la API (también están solos en [`supabase/grants.sql`](supabase/grants.sql)).
    Esto crea las tablas `products`, `orders`, `quote_rates`, las políticas RLS y el bucket público `product-images`.
 3. En **Project Settings → API** copia:
    - `Project URL` → `NEXT_PUBLIC_SUPABASE_URL`

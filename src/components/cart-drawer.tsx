@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { MessageCircle, Minus, Plus, ShoppingBag, X } from "lucide-react";
+import { Button, confetti } from "@caeher/meridian-ui";
 import { formatUSD, STORE_NAME, whatsappUrl } from "@/lib/config";
 import { useCart } from "./cart-context";
 import { ProductImage } from "./product-image";
@@ -14,13 +15,13 @@ export function FloatingCartButton() {
   return (
     <button
       onClick={() => setOpen(true)}
-      className="fixed inset-x-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md items-center justify-between rounded-full bg-neutral-900 py-3 pl-5 pr-3 text-white shadow-2xl shadow-black/25 transition active:scale-[0.98] md:bottom-6"
+      className="fx-noise fixed inset-x-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md items-center justify-between overflow-hidden rounded-full bg-neutral-900 py-3 pl-5 pr-3 text-white shadow-2xl shadow-black/25 transition active:scale-[0.98] md:bottom-6"
     >
-      <span className="flex items-center gap-2 text-sm font-medium">
+      <span className="relative z-[2] flex items-center gap-2 text-sm font-medium">
         <ShoppingBag className="h-5 w-5" />
         {count} {count === 1 ? "artículo" : "artículos"}
       </span>
-      <span className="rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-neutral-900">Ver carrito · {formatUSD(total)}</span>
+      <span className="relative z-[2] rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-neutral-900">Ver carrito · {formatUSD(total)}</span>
     </button>
   );
 }
@@ -52,6 +53,7 @@ export function CartDrawer() {
       `Ciudad / punto de entrega: ${place.trim()}`,
     ].join("\n");
     window.open(whatsappUrl(msg), "_blank");
+    void confetti({ colors: ["#fb7185", "#f472b6", "#fdba74", "#25D366"] });
     clear();
     setOpen(false);
   };
@@ -113,9 +115,9 @@ export function CartDrawer() {
                 <span className="text-sm text-neutral-500">Total</span>
                 <span className="text-xl font-semibold">{formatUSD(total)}</span>
               </div>
-              <button onClick={() => setStep("checkout")} className="h-12 w-full rounded-full bg-neutral-900 text-sm font-semibold text-white transition active:scale-[0.98]">
-                Hacer pedido
-              </button>
+              <Button onClick={() => setStep("checkout")} size="lg" className="fx-noise h-12 w-full overflow-hidden rounded-full text-sm font-semibold">
+                <span className="relative z-[2]">Hacer pedido</span>
+              </Button>
             </div>
           </>
         ) : (

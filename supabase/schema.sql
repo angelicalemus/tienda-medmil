@@ -73,3 +73,12 @@ on conflict (id) do update set public = true;
 drop policy if exists "Public read product images" on storage.objects;
 create policy "Public read product images" on storage.objects
   for select using (bucket_id = 'product-images');
+
+-- Permisos de la API (proyectos nuevos de Supabase no los conceden por defecto).
+grant usage on schema public to anon, authenticated, service_role;
+
+-- Servidor (service_role): acceso completo para el panel de administración.
+grant all on public.products, public.orders, public.quote_rates to service_role;
+
+-- Público (anon): solo lectura del catálogo y las tarifas. RLS sigue aplicando.
+grant select on public.products, public.quote_rates to anon, authenticated;

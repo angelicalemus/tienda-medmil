@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
-import { useFormState } from "react-dom";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { Check, ImagePlus, Minus, Plus, Trash, Ban } from "lucide-react";
 import { createProduct, deleteProduct, setSoldOut, setStock } from "@/app/actions/admin";
 import { CATEGORIES, formatUSD } from "@/lib/config";
@@ -31,7 +30,7 @@ export function ProductsAdmin({ products }: { products: Product[] }) {
 }
 
 function ProductForm() {
-  const [state, action] = useFormState(createProduct, {});
+  const [state, action] = useActionState(createProduct, {});
   const formRef = useRef<HTMLFormElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
 

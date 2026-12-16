@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { ClipboardList, ExternalLink, LogOut, Package, Settings2 } from "lucide-react";
+import { ClipboardList, ExternalLink, LogOut, Package, Settings2, TriangleAlert } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle, NoiseOverlay, WaveBackground } from "@caeher/meridian-ui";
+import { STORE_WAVE } from "@/components/fx-hero";
 import { logout } from "@/app/actions/admin";
 import { OrdersBoard } from "@/components/admin/orders-board";
 import { ProductsAdmin } from "@/components/admin/products-admin";
@@ -16,23 +18,26 @@ const TABS = [
   { id: "tarifas", label: "Tarifas", icon: Settings2 },
 ] as const;
 
-export default async function AdminPage({ searchParams }: { searchParams: { tab?: string } }) {
-  const tab = TABS.some((t) => t.id === searchParams.tab) ? searchParams.tab! : "pedidos";
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const { tab: requested } = await searchParams;
+  const tab = TABS.some((t) => t.id === requested) ? requested! : "pedidos";
 
   return (
     <div className="min-h-dvh bg-neutral-50">
-      <header className="sticky top-0 z-30 border-b border-neutral-100 bg-white/90 backdrop-blur-md">
+      <header className="fx-surface sticky top-0 z-30 overflow-hidden border-b border-white/10 bg-neutral-950 text-white">
+        <WaveBackground colors={STORE_WAVE} intensity={0.35} speed={0.15} edges="top" layer="under" />
+        <NoiseOverlay layer="under" opacity={0.2} />
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
           <div>
             <p className="text-sm font-semibold leading-tight">{STORE_NAME}</p>
-            <p className="text-[11px] leading-tight text-neutral-500">Panel de administración</p>
+            <p className="text-[11px] leading-tight text-white/60">Panel de administración</p>
           </div>
           <div className="flex items-center gap-2">
-            <Link href="/" target="_blank" className="btn-ghost">
+            <Link href="/" target="_blank" className="btn-ghost border-white/20 text-white hover:bg-white/10">
               <ExternalLink className="h-3.5 w-3.5" /> Ver tienda
             </Link>
             <form action={logout}>
-              <button className="btn-ghost" aria-label="Cerrar sesión">
+              <button className="btn-ghost border-white/20 text-white hover:bg-white/10" aria-label="Cerrar sesión">
                 <LogOut className="h-3.5 w-3.5" />
               </button>
             </form>
@@ -44,7 +49,7 @@ export default async function AdminPage({ searchParams }: { searchParams: { tab?
               key={t.id}
               href={`/admin?tab=${t.id}`}
               className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-sm font-medium transition sm:flex-none sm:px-5 ${
-                tab === t.id ? "bg-neutral-900 text-white" : "text-neutral-600 hover:bg-neutral-100"
+                tab === t.id ? "bg-white text-neutral-900" : "text-white/70 hover:bg-white/10"
               }`}
             >
               <t.icon className="h-4 w-4" />
@@ -56,9 +61,11 @@ export default async function AdminPage({ searchParams }: { searchParams: { tab?
 
       <main className="mx-auto max-w-5xl px-4 py-5">
         {usingMockData() && (
-          <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-            <strong>Modo demo:</strong> estás viendo datos de prueba. Los cambios se pierden al reiniciar el servidor. Configura Supabase para guardar todo de forma permanente.
-          </div>
+          <Alert variant="warning" className="mb-4 rounded-2xl">
+            <TriangleAlert />
+            <AlertTitle>Modo demo</AlertTitle>
+            <AlertDescription>Estás viendo datos de prueba. Los cambios se pierden al reiniciar el servidor. Configura Supabase para guardar todo de forma permanente.</AlertDescription>
+          </Alert>
         )}
         {tab === "pedidos" && <OrdersBoard orders={await getOrders()} />}
         {tab === "catalogo" && <ProductsAdmin products={await getProducts()} />}

@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { useFormState } from "react-dom";
+import { useActionState, useState } from "react";
 import { Plus, Trash } from "lucide-react";
 import { saveRates } from "@/app/actions/admin";
 import { formatUSD } from "@/lib/config";
@@ -12,7 +11,7 @@ import { FormMessage, SubmitButton } from "./submit-button";
 type Row = { id: string; label: string; commission_percent: string; fixed_fee: string };
 
 export function RatesForm({ rates }: { rates: QuoteRate[] }) {
-  const [state, action] = useFormState(saveRates, {});
+  const [state, action] = useActionState(saveRates, {});
   const [rows, setRows] = useState<Row[]>(
     rates.map((r) => ({ id: r.id, label: r.label, commission_percent: String(r.commission_percent), fixed_fee: String(r.fixed_fee) })),
   );

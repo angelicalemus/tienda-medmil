@@ -1,14 +1,40 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@caeher/meridian-ui/theme.css";
+@source "../../node_modules/@caeher/meridian-ui/dist";
 
+/* Marca de la tienda sobre los tokens de Meridian UI */
 :root {
-  color-scheme: light;
+  --radius: 0.75rem;
+  --background: #ffffff;
+  --foreground: #171717;
+  --card-foreground: #171717;
+  --popover-foreground: #171717;
+  --primary: #171717;
+  --primary-foreground: #ffffff;
+  --primary-hover: #262626;
+  --brand-subtle: #fff1f2;
+  --brand-muted: #ffe4e6;
+  --brand-foreground: #be123c;
+  --secondary: #f5f5f5;
+  --secondary-foreground: #171717;
+  --muted: #f5f5f5;
+  --muted-foreground: #525252;
+  --subtle-foreground: #737373;
+  --accent: #f5f5f5;
+  --accent-foreground: #171717;
+  --border: #ededed;
+  --input: #e5e5e5;
+  --ring: #f43f5e;
+  --control-h: 2.5rem;
+  --control-h-lg: 3rem;
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
 }
 
 body {
-  @apply bg-white text-neutral-900 antialiased;
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -17,21 +43,19 @@ body {
     @apply h-12 w-full rounded-2xl border border-neutral-200 bg-white px-4 text-base outline-none transition placeholder:text-neutral-400 focus:border-neutral-900 focus:ring-4 focus:ring-neutral-900/5 sm:text-sm;
   }
   .btn-primary {
-    @apply inline-flex h-11 items-center justify-center gap-2 rounded-full bg-neutral-900 px-5 text-sm font-semibold text-white transition active:scale-[0.98] disabled:opacity-50;
+    @apply inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-neutral-900 px-5 text-sm font-semibold text-white transition active:scale-[0.98] disabled:opacity-50;
   }
   .btn-ghost {
-    @apply inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-neutral-200 px-3 text-xs font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:opacity-50;
+    @apply inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-neutral-200 px-3 text-xs font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:opacity-50;
   }
   .card {
-    @apply rounded-3xl border border-neutral-100 bg-white p-4 shadow-sm sm:p-5;
+    @apply rounded-3xl border border-neutral-100 bg-white p-4 shadow-xs sm:p-5;
   }
 }
 
-@layer utilities {
-  .no-scrollbar::-webkit-scrollbar {
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
     display: none;
-  }
-  .no-scrollbar {
-    scrollbar-width: none;
   }
 }

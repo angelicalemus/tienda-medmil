@@ -79,8 +79,14 @@ export async function removeProduct(id: string) {
     s.products = s.products.filter((x) => x.id !== id);
     return;
   }
-  const { error } = await getWriteClient().from("products").delete().eq("id", id);
+  const client = getWriteClient();
+  const { data, error } = await client.from("products").delete().eq("id", id).select("image_url").maybeSingle();
   if (error) throw new Error(error.message);
+  const marker = `/object/public/${PRODUCT_BUCKET}/`;
+  const imageUrl: string | null = data?.image_url ?? null;
+  if (imageUrl?.includes(marker)) {
+    await client.storage.from(PRODUCT_BUCKET).remove([decodeURIComponent(imageUrl.split(marker)[1])]);
+  }
 }
 
 export async function uploadProductImage(file: File): Promise<string> {

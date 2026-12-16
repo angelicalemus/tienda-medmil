@@ -20,7 +20,7 @@ import {
 import type { ActionState, OrderStatus } from "@/lib/types";
 
 async function requireAdmin() {
-  if (!(await verifySessionToken(cookies().get(SESSION_COOKIE)?.value))) {
+  if (!(await verifySessionToken((await cookies()).get(SESSION_COOKIE)?.value))) {
     throw new Error("No autorizado");
   }
 }
@@ -41,7 +41,7 @@ const errMsg = (e: unknown) => (e instanceof Error ? e.message : "Ocurrió un er
 export async function login(_: ActionState, fd: FormData): Promise<ActionState> {
   if (!process.env.ADMIN_PASSWORD) return { error: "ADMIN_PASSWORD no está configurada en el servidor" };
   if (!(await checkPassword(str(fd.get("password"))))) return { error: "Contraseña incorrecta" };
-  cookies().set(SESSION_COOKIE, await createSessionToken(), {
+  (await cookies()).set(SESSION_COOKIE, await createSessionToken(), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
@@ -52,7 +52,7 @@ export async function login(_: ActionState, fd: FormData): Promise<ActionState> 
 }
 
 export async function logout() {
-  cookies().delete(SESSION_COOKIE);
+  (await cookies()).delete(SESSION_COOKIE);
   redirect("/admin/login");
 }
 
