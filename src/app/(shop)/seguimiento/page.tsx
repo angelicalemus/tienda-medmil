@@ -170,7 +170,13 @@ function OrderStatusCard({ order }: { order: Order }) {
         {delivery?.value === "envio" ? <Truck className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" /> : <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />}
         <span>
           <b className="block font-semibold">{delivery ? delivery.label : "Modalidad de entrega por confirmar"}</b>
-          {order.delivery_note && <span className="text-xs text-neutral-600">{order.delivery_note}</span>}
+          {delivery?.value === "envio" && order.shipping_details?.municipality && (
+            <span className="block text-xs text-neutral-600">
+              Destino: {order.shipping_details.municipality}
+              {order.shipping_details.department ? `, ${order.shipping_details.department}` : ""}
+            </span>
+          )}
+          {order.delivery_note && <span className="block text-xs text-neutral-600">{order.delivery_note}</span>}
         </span>
       </div>
 

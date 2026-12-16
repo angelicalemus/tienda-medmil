@@ -24,7 +24,7 @@ export function DeliverySection() {
                 <b className="block text-sm font-semibold">{d.city}</b>
                 <span className="block text-sm text-neutral-700">{d.place}</span>
                 <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-medium ${ship ? "bg-white text-sky-700" : "bg-emerald-50 text-emerald-700"}`}>
-                  {ship ? "Costo extra a coordinar" : d.schedule}
+                  {d.schedule}
                 </span>
               </span>
             </li>
@@ -47,10 +47,10 @@ export function DeliveryList({ dark }: { dark?: boolean }) {
           <li key={d.value} className="flex gap-2">
             <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${dark ? "text-emerald-300" : "text-sky-600"}`} />
             <span>
-              <b className="font-semibold">{d.value === "envio" ? "Envíos a cualquier parte del país" : `${d.city}: ${d.place}`}</b>
+              <b className="font-semibold">{d.value === "envio" ? "Envío a cualquier parte del país" : `${d.city}: ${d.place}`}</b>
               <span className={dark ? "text-white/60" : "text-neutral-500"}>
                 {" "}
-                — {d.value === "envio" ? "Disponibles por un costo extra (a coordinar según ubicación/paquetería)" : d.schedule}
+                — {d.schedule}
               </span>
             </span>
           </li>

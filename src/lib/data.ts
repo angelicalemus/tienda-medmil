@@ -2,7 +2,7 @@ import { randomUUID } from "crypto";
 import { mockStore } from "./mock";
 import { getReadClient, getWriteClient, isSupabaseConfigured, PRODUCT_BUCKET } from "./supabase";
 import { WHATSAPP_NUMBER } from "./config";
-import type { DeliveryMethod, Order, OrderStatus, Product, QuoteRate, StoreSettings } from "./types";
+import type { DeliveryMethod, Order, OrderStatus, Product, QuoteRate, ShippingDetails, StoreSettings } from "./types";
 
 export const usingMockData = () => !isSupabaseConfigured();
 
@@ -37,6 +37,7 @@ const toOrder = (r: Record<string, unknown>): Order => {
     phone: (r.phone as string) || null,
     delivery_method: (r.delivery_method as DeliveryMethod) || null,
     delivery_note: (r.delivery_note as string) || null,
+    shipping_details: (r.shipping_details as ShippingDetails) || null,
     shipping_fee,
     created_at: String(r.created_at ?? ""),
   };
@@ -139,6 +140,7 @@ export type OrderInput = Pick<
   | "phone"
   | "delivery_method"
   | "delivery_note"
+  | "shipping_details"
   | "shipping_fee"
 >;
 

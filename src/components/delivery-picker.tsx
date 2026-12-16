@@ -29,7 +29,7 @@ export function DeliveryPicker({ value, onChange }: { value: DeliveryMethod | nu
                 {i + 1}) {d.value === "envio" ? "Envío a cualquier parte del país" : `${d.city} - ${d.place}`}
               </b>
               <span className={`text-xs ${active ? "text-white/70" : "text-neutral-500"}`}>
-                {d.value === "envio" ? "Costo extra según ubicación/paquetería" : d.schedule}
+                {d.schedule}
               </span>
             </span>
           </button>

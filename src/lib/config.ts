@@ -1,4 +1,4 @@
-import type { DeliveryMethod, Order, OrderStatus } from "./types";
+import type { DeliveryMethod, Order, OrderStatus, ShippingDetails } from "./types";
 
 export const STORE_NAME = process.env.NEXT_PUBLIC_STORE_NAME || "Medmil Store";
 export const WHATSAPP_NUMBER = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "50372266902").replace(/\D/g, "");
@@ -23,16 +23,73 @@ export function whatsappUrl(text: string, number: string = WHATSAPP_NUMBER) {
 }
 
 export const DELIVERY_OPTIONS: { value: DeliveryMethod; label: string; city: string; place: string; schedule: string }[] = [
-  { value: "metapan", label: "Metapán - Parque Central (Sábados)", city: "Metapán", place: "Parque Central", schedule: "Sábados" },
-  { value: "santa_ana", label: "Santa Ana - Parque Central (Lunes a viernes)", city: "Santa Ana", place: "Parque Central", schedule: "Lunes a viernes" },
+  {
+    value: "metapan",
+    label: "Metapán - Parque Central (Sábados de 8:00 a.m. a 10:30 a.m.)",
+    city: "Metapán",
+    place: "Parque Central",
+    schedule: "Sábados de 8:00 a.m. a 10:30 a.m.",
+  },
+  {
+    value: "santa_ana",
+    label: "Santa Ana - Parque Central (Lunes a viernes de 9:00 a.m. a 3:00 p.m.)",
+    city: "Santa Ana",
+    place: "Parque Central",
+    schedule: "Lunes a viernes de 9:00 a.m. a 3:00 p.m.",
+  },
   {
     value: "envio",
     label: "Envío a cualquier parte del país (costo extra)",
     city: "Envíos a todo el país",
     place: "Cualquier parte de El Salvador",
-    schedule: "Costo extra a coordinar según ubicación/paquetería",
+    schedule: "Disponible por un costo extra",
   },
 ];
+
+export const DEPARTMENTS = [
+  "Ahuachapán",
+  "Cabañas",
+  "Chalatenango",
+  "Cuscatlán",
+  "La Libertad",
+  "La Paz",
+  "La Unión",
+  "Morazán",
+  "San Miguel",
+  "San Salvador",
+  "San Vicente",
+  "Santa Ana",
+  "Sonsonate",
+  "Usulután",
+] as const;
+
+export const EMPTY_SHIPPING: ShippingDetails = { recipient: "", phone: "", department: "", municipality: "", address: "", notes: "" };
+
+export function shippingComplete(d: ShippingDetails) {
+  return (
+    d.recipient.trim().length > 2 &&
+    d.phone.replace(/\D/g, "").length >= 8 &&
+    !!d.department &&
+    d.municipality.trim().length > 1 &&
+    d.address.trim().length > 4
+  );
+}
+
+export function trimShipping(d: ShippingDetails): ShippingDetails {
+  return Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.trim().replace(/\s+/g, " ")])) as ShippingDetails;
+}
+
+export function shippingLines(d: ShippingDetails | null) {
+  if (!d) return [];
+  return [
+    d.recipient && `Destinatario: ${d.recipient}`,
+    d.phone && `Teléfono: ${d.phone}`,
+    d.department && `Departamento: ${d.department}`,
+    d.municipality && `Municipio / Ciudad: ${d.municipality}`,
+    d.address && `Dirección: ${d.address}`,
+    d.notes && `Indicaciones: ${d.notes}`,
+  ].filter(Boolean) as string[];
+}
 
 export function deliveryMeta(value: string | null | undefined) {
   return DELIVERY_OPTIONS.find((d) => d.value === value) ?? null;

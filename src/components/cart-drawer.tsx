@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { MessageCircle, Minus, Plus, ShoppingBag, X } from "lucide-react";
 import { Button, confetti } from "@caeher/meridian-ui";
-import { deliveryMeta, formatUSD, STORE_NAME } from "@/lib/config";
-import type { DeliveryMethod } from "@/lib/types";
+import { deliveryMeta, EMPTY_SHIPPING, formatUSD, shippingComplete, shippingLines, STORE_NAME, trimShipping } from "@/lib/config";
+import type { DeliveryMethod, ShippingDetails } from "@/lib/types";
+import { ShippingFields } from "./shipping-fields";
 import { DeliveryPicker } from "./delivery-picker";
 import { useCart } from "./cart-context";
 import { ProductImage } from "./product-image";
@@ -35,7 +36,7 @@ export function CartDrawer() {
   const [step, setStep] = useState<"cart" | "checkout">("cart");
   const [name, setName] = useState("");
   const [delivery, setDelivery] = useState<DeliveryMethod | null>(null);
-  const [address, setAddress] = useState("");
+  const [shipping, setShipping] = useState<ShippingDetails>(EMPTY_SHIPPING);
   const [deliveryError, setDeliveryError] = useState(false);
   const ship = delivery === "envio";
 
@@ -52,6 +53,7 @@ export function CartDrawer() {
       setDeliveryError(true);
       return;
     }
+    if (ship && !shippingComplete(shipping)) return;
     const lines = items.map((i, idx) => `${idx + 1}. ${i.name}\n   Talla: ${i.size} · Cant: ${i.qty} · ${formatUSD(i.price * i.qty)}`);
     const msg = [
       `¡Hola ${STORE_NAME}! Quiero hacer este pedido de entrega inmediata:`,
@@ -62,7 +64,7 @@ export function CartDrawer() {
       "",
       `Nombre: ${name.trim()}`,
       `Entrega: ${deliveryMeta(delivery)?.label}`,
-      ship ? `Dirección de envío: ${address.trim()}` : null,
+      ...(ship ? ["", "*Datos para la guía de envío*", ...shippingLines(trimShipping(shipping))] : []),
     ]
       .filter((l) => l !== null)
       .join("\n");
@@ -147,15 +149,12 @@ export function CartDrawer() {
                   onChange={(v) => {
                     setDelivery(v);
                     setDeliveryError(false);
+                    if (v === "envio" && !shipping.recipient) setShipping((s) => ({ ...s, recipient: name }));
                   }}
                 />
                 {deliveryError && <p className="mt-1.5 text-xs font-medium text-rose-600">Elige dónde quieres recibir tu pedido.</p>}
               </div>
-              {ship && (
-                <Field label="Ciudad o dirección para el envío">
-                  <input required value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Ej. Chalatenango, barrio El Centro" className="input" />
-                </Field>
-              )}
+              {ship && <ShippingFields value={shipping} onChange={setShipping} />}
               <div className="rounded-2xl bg-neutral-50 p-4 text-sm">
                 <p className="mb-2 font-medium">Resumen</p>
                 <ul className="space-y-1 text-neutral-600">

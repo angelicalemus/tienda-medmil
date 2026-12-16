@@ -151,6 +151,15 @@ function parseOrder(fd: FormData): OrderInput | string {
   const delivery_method = (str(fd.get("delivery_method")) || null) as DeliveryMethod | null;
   const delivery_note = str(fd.get("delivery_note")).slice(0, 200) || null;
   const shipping_fee = num(fd.get("shipping_fee") || "0");
+  const ship = {
+    recipient: str(fd.get("ship_recipient")).slice(0, 80),
+    phone: str(fd.get("ship_phone")).slice(0, 20),
+    department: str(fd.get("ship_department")).slice(0, 40),
+    municipality: str(fd.get("ship_municipality")).slice(0, 60),
+    address: str(fd.get("ship_address")).slice(0, 250),
+    notes: str(fd.get("ship_notes")).slice(0, 200),
+  };
+  const shipping_details = delivery_method === "envio" && Object.values(ship).some(Boolean) ? ship : null;
   if (!customer_name) return "Escribe el nombre de la clienta";
   if (!PLATFORMS.includes(platform as (typeof PLATFORMS)[number])) return "Elige la plataforma";
   if (!Number.isFinite(total) || total < 0) return "Total inválido";
@@ -160,7 +169,7 @@ function parseOrder(fd: FormData): OrderInput | string {
   if (!ORDER_STATUSES.some((s) => s.value === status)) return "Estado inválido";
   if (delivery_method && !DELIVERY_OPTIONS.some((d) => d.value === delivery_method)) return "Modalidad de entrega inválida";
   if (phone && phone.replace(/\D/g, "").length < 8) return "Teléfono inválido (8 dígitos)";
-  return { customer_name, platform, description, cycle, total, deposit, status, phone, delivery_method, delivery_note, shipping_fee };
+  return { customer_name, platform, description, cycle, total, deposit, status, phone, delivery_method, delivery_note, shipping_details, shipping_fee };
 }
 
 export async function createOrder(_: ActionState, fd: FormData): Promise<ActionState> {

@@ -3,10 +3,11 @@
 import { useMemo, useState } from "react";
 import { CalendarClock, Link as LinkIcon, MessageCircle, Minus, Plus } from "lucide-react";
 import { BorderBeam, NoiseOverlay } from "@caeher/meridian-ui";
-import { deliveryMeta, formatDeadline, formatUSD, PLATFORMS, STORE_NAME } from "@/lib/config";
+import { deliveryMeta, EMPTY_SHIPPING, formatDeadline, formatUSD, PLATFORMS, shippingComplete, shippingLines, STORE_NAME, trimShipping } from "@/lib/config";
 import { calcQuote } from "@/lib/quote";
-import type { DeliveryMethod, QuoteRate } from "@/lib/types";
+import type { DeliveryMethod, QuoteRate, ShippingDetails } from "@/lib/types";
 import { DeliveryPicker } from "./delivery-picker";
+import { ShippingFields } from "./shipping-fields";
 import { useStore, useWhatsApp } from "./store-context";
 
 export function QuoteForm({ rates }: { rates: QuoteRate[] }) {
@@ -20,13 +21,13 @@ export function QuoteForm({ rates }: { rates: QuoteRate[] }) {
   const deadline = useStore().order_deadline;
   const nextOrder = deadline && new Date(deadline).getTime() > Date.now() ? formatDeadline(deadline) : null;
   const [delivery, setDelivery] = useState<DeliveryMethod | null>(null);
-  const [address, setAddress] = useState("");
+  const [shipping, setShipping] = useState<ShippingDetails>(EMPTY_SHIPPING);
   const ship = delivery === "envio";
 
   const rate = rates.find((r) => r.id === rateId);
   const priceNum = Number(price.replace(",", "."));
   const q = useMemo(() => calcQuote(priceNum, qty, rate), [priceNum, qty, rate]);
-  const valid = priceNum > 0 && !!rate && !!delivery && (!ship || address.trim().length > 2);
+  const valid = priceNum > 0 && !!rate && !!delivery && (!ship || shippingComplete(shipping));
 
   const send = () => {
     const msg = [
@@ -39,10 +40,10 @@ export function QuoteForm({ rates }: { rates: QuoteRate[] }) {
       details.trim() ? `Talla / color / notas: ${details.trim()}` : null,
       `Precio en la app: ${formatUSD(priceNum)} c/u`,
       `Entrega: ${deliveryMeta(delivery)?.label}`,
-      ship ? `Dirección / ciudad de envío: ${address.trim()}` : null,
+      ...(ship ? ["", "*Datos para la guía de envío*", ...shippingLines(trimShipping(shipping))] : []),
       "",
       `*Precio final cotizado: ${formatUSD(q.total)}*`,
-      ship ? "(+ costo de envío a coordinar según ubicación/paquetería)" : null,
+      ship ? "(+ costo extra de envío a coordinar según ubicación/paquetería)" : null,
     ]
       .filter((l) => l !== null)
       .join("\n");
@@ -143,15 +144,7 @@ export function QuoteForm({ rates }: { rates: QuoteRate[] }) {
 
       <Step n={4} title="¿Cómo quieres recibirlo?">
         <DeliveryPicker value={delivery} onChange={setDelivery} />
-        {ship && (
-          <input
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-            placeholder="Ciudad o dirección para el envío"
-            aria-label="Ciudad o dirección para el envío"
-            className="input"
-          />
-        )}
+        {ship && <ShippingFields value={shipping} onChange={setShipping} />}
       </Step>
 
       <div className="fx-surface overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-50 via-white to-sky-50 p-5 ring-1 ring-neutral-100">
@@ -187,7 +180,11 @@ export function QuoteForm({ rates }: { rates: QuoteRate[] }) {
         <MessageCircle className="h-5 w-5" />
         Enviar cotización por WhatsApp
       </button>
-      {!delivery && priceNum > 0 && <p className="-mt-3 text-center text-xs text-neutral-500">Elige cómo quieres recibirlo para enviar tu cotización.</p>}
+      {priceNum > 0 && !valid && (
+        <p className="-mt-3 text-center text-xs text-neutral-500">
+          {!delivery ? "Elige cómo quieres recibirlo para enviar tu cotización." : "Completa los datos de tu guía de envío para continuar."}
+        </p>
+      )}
     </div>
   );
 }

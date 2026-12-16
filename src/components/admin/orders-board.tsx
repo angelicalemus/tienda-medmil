@@ -4,8 +4,9 @@ import { useActionState, useEffect, useMemo, useRef, useState, useTransition } f
 import { Copy, ExternalLink, MapPin, PackageSearch, Pencil, Phone, Plus, ReceiptText, Send, Trash, Truck, X } from "lucide-react";
 import { createOrder, deleteOrder, editOrder, setOrderStatus } from "@/app/actions/admin";
 import { Badge } from "@caeher/meridian-ui";
-import { customerWhatsApp, DELIVERY_OPTIONS, deliveryMeta, formatUSD, orderGrandTotal, ORDER_STATUSES, PLATFORMS, statusMeta, STORE_NAME } from "@/lib/config";
+import { customerWhatsApp, DELIVERY_OPTIONS, deliveryMeta, EMPTY_SHIPPING, formatUSD, shippingLines, orderGrandTotal, ORDER_STATUSES, PLATFORMS, statusMeta, STORE_NAME } from "@/lib/config";
 import { BrandLogo } from "../brand-logo";
+import { ShippingFields } from "../shipping-fields";
 import type { ActionState, Order, OrderStatus } from "@/lib/types";
 import { FormMessage, SubmitButton } from "./submit-button";
 
@@ -101,6 +102,7 @@ function OrderFields({ order, cycles }: { order?: Order; cycles: string[] }) {
   const [deposit, setDeposit] = useState(order ? String(order.deposit) : "");
   const [shipping, setShipping] = useState(order?.shipping_fee ? String(order.shipping_fee) : "");
   const [delivery, setDelivery] = useState<string>(order?.delivery_method ?? "");
+  const [shipDetails, setShipDetails] = useState(order?.shipping_details ?? EMPTY_SHIPPING);
   const balance = (Number(total) || 0) + (Number(shipping) || 0) - (Number(deposit) || 0);
   const listId = `cycles-${order?.id ?? "new"}`;
   return (
@@ -144,11 +146,12 @@ function OrderFields({ order, cycles }: { order?: Order; cycles: string[] }) {
           </option>
         ))}
       </select>
+      {delivery === "envio" && <ShippingFields value={shipDetails} onChange={setShipDetails} required={false} title="Datos de la guía de envío" />}
       <input
         name="delivery_note"
         defaultValue={order?.delivery_note ?? ""}
         maxLength={200}
-        placeholder={delivery === "envio" ? "Dirección, paquetería o nota del envío" : "Nota de entrega (opcional)"}
+        placeholder={delivery === "envio" ? "Paquetería o nota interna (opcional)" : "Nota de entrega (opcional)"}
         className="input"
       />
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -311,6 +314,13 @@ function DeliveryLine({ order: o }: { order: Order }) {
           {o.delivery_note && <span className="block text-neutral-500">{o.delivery_note}</span>}
         </span>
       </p>
+      {o.delivery_method === "envio" && o.shipping_details && (
+        <ul className="ml-5 space-y-0.5 rounded-xl bg-sky-50/70 px-3 py-2 text-[11px] leading-relaxed text-neutral-700">
+          {shippingLines(o.shipping_details).map((l) => (
+            <li key={l}>{l}</li>
+          ))}
+        </ul>
+      )}
       {o.phone && (
         <p className="flex items-center gap-1.5">
           <Phone className="h-3.5 w-3.5 shrink-0 text-sky-600" /> {o.phone}
@@ -328,6 +338,7 @@ function receiptText(o: Order) {
     `Clienta: ${o.customer_name}`,
     `Plataforma: ${o.platform}${o.cycle ? ` · ${o.cycle}` : ""}`,
     `Entrega: ${d ? d.label : "Por definir"}`,
+    ...(o.delivery_method === "envio" && o.shipping_details ? ["*Datos para la guía de envío*", ...shippingLines(o.shipping_details)] : []),
     o.delivery_note ? `Nota de entrega: ${o.delivery_note}` : null,
     o.description ? `Detalle: ${o.description}` : null,
     "",
@@ -393,7 +404,14 @@ function Receipt({ order: o, onClose }: { order: Order; onClose: () => void }) {
             <div className="rounded-2xl bg-sky-50 p-3">
               <p className="text-xs text-neutral-500">Entrega</p>
               <p className="font-medium">{d ? d.label : "Por definir"}</p>
-              {o.delivery_note && <p className="text-xs text-neutral-600">{o.delivery_note}</p>}
+              {o.delivery_method === "envio" && o.shipping_details && (
+                <ul className="mt-1.5 space-y-0.5 border-t border-sky-100 pt-1.5 text-xs text-neutral-700">
+                  {shippingLines(o.shipping_details).map((l) => (
+                    <li key={l}>{l}</li>
+                  ))}
+                </ul>
+              )}
+              {o.delivery_note && <p className="mt-1 text-xs text-neutral-600">{o.delivery_note}</p>}
             </div>
             {o.description && (
               <div>
@@ -411,7 +429,9 @@ function Receipt({ order: o, onClose }: { order: Order; onClose: () => void }) {
                 <dd className="text-lg font-semibold">{formatUSD(o.balance)}</dd>
               </div>
             </dl>
-            <p className="text-center text-[11px] text-neutral-400">Metapán (sábados) · Santa Ana (lunes a viernes) · Envíos a todo el país</p>
+            <p className="text-center text-[11px] leading-relaxed text-neutral-400">
+              {DELIVERY_OPTIONS.map((x) => (x.value === "envio" ? "Envíos a todo el país (costo extra)" : `${x.city}: ${x.schedule}`)).join(" · ")}
+            </p>
           </div>
         </div>
         <div className="grid grid-cols-2 gap-2">

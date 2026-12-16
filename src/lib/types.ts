@@ -13,6 +13,15 @@ export type Product = {
 
 export type DeliveryMethod = "metapan" | "santa_ana" | "envio";
 
+export type ShippingDetails = {
+  recipient: string;
+  phone: string;
+  department: string;
+  municipality: string;
+  address: string;
+  notes: string;
+};
+
 export type OrderStatus = "pendiente" | "pedido" | "en_camino" | "listo" | "entregado";
 
 export type Order = {
@@ -29,6 +38,7 @@ export type Order = {
   phone: string | null;
   delivery_method: DeliveryMethod | null;
   delivery_note: string | null;
+  shipping_details: ShippingDetails | null;
   shipping_fee: number;
   created_at: string;
 };
