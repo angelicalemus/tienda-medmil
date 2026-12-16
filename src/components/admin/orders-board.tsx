@@ -1,10 +1,10 @@
 "use client";
 
 import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { ExternalLink, Pencil, Plus, Trash, X } from "lucide-react";
+import { ExternalLink, PackageSearch, Pencil, Plus, Send, Trash, X } from "lucide-react";
 import { createOrder, deleteOrder, editOrder, setOrderStatus } from "@/app/actions/admin";
 import { Badge, StatCard, StatGrid } from "@caeher/meridian-ui";
-import { formatUSD, ORDER_STATUSES, PLATFORMS, statusMeta } from "@/lib/config";
+import { formatUSD, ORDER_STATUSES, PLATFORMS, statusMeta, STORE_NAME } from "@/lib/config";
 import type { ActionState, Order, OrderStatus } from "@/lib/types";
 import { FormMessage, SubmitButton } from "./submit-button";
 
@@ -233,6 +233,8 @@ function OrderCard({ order: o, cycles }: { order: Order; cycles: string[] }) {
           <p className="line-clamp-2 text-sm text-neutral-600">{o.description}</p>
         ))}
 
+      {o.tracking_code && <TrackingCode order={o} />}
+
       <dl className="grid grid-cols-3 gap-2 rounded-2xl bg-neutral-50 p-3 text-center">
         <div>
           <dt className="text-[11px] text-neutral-500">Total</dt>
@@ -275,5 +277,28 @@ function OrderCard({ order: o, cycles }: { order: Order; cycles: string[] }) {
         </button>
       </div>
     </article>
+  );
+}
+
+function TrackingCode({ order: o }: { order: Order }) {
+  const share = () => {
+    const link = `${window.location.origin}/seguimiento?codigo=${o.tracking_code}`;
+    const text = [
+      `¡Hola ${o.customer_name.split(" ")[0]}! Tu encargo de ${o.platform} en ${STORE_NAME} quedó registrado.`,
+      `Código de seguimiento: *${o.tracking_code}*`,
+      `Consulta el estado aquí: ${link}`,
+    ].join("\n");
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+  };
+  return (
+    <div className="flex items-center justify-between gap-2 rounded-2xl border border-dashed border-neutral-200 px-3 py-2">
+      <span className="flex items-center gap-1.5 text-xs text-neutral-500">
+        <PackageSearch className="h-3.5 w-3.5" />
+        Código <b className="select-all font-mono text-sm tracking-widest text-neutral-900">{o.tracking_code}</b>
+      </span>
+      <button type="button" onClick={share} className="btn-ghost h-8 border-emerald-200 text-emerald-700 hover:bg-emerald-50">
+        <Send className="h-3.5 w-3.5" /> Enviar
+      </button>
+    </div>
   );
 }

@@ -1,7 +1,8 @@
-import { randomUUID } from "crypto";
+import { randomInt, randomUUID } from "crypto";
 import { mockStore } from "./mock";
 import { getReadClient, getWriteClient, isSupabaseConfigured, PRODUCT_BUCKET } from "./supabase";
-import type { Order, OrderStatus, Product, QuoteRate } from "./types";
+import { WHATSAPP_NUMBER } from "./config";
+import type { Order, OrderStatus, Product, QuoteRate, StoreSettings } from "./types";
 
 export const usingMockData = () => !isSupabaseConfigured();
 
@@ -12,6 +13,7 @@ const toProduct = (r: Record<string, unknown>): Product => ({
   price: Number(r.price ?? 0),
   stock: Number(r.stock ?? 0),
   category: String(r.category ?? ""),
+  description: (r.description as string) || null,
   image_url: (r.image_url as string) || null,
   is_sold_out: Boolean(r.is_sold_out),
   created_at: String(r.created_at ?? ""),
@@ -30,6 +32,7 @@ const toOrder = (r: Record<string, unknown>): Order => {
     deposit,
     balance: Math.round((total - deposit) * 100) / 100,
     status: (r.status as OrderStatus) ?? "pendiente",
+    tracking_code: (r.tracking_code as string) || null,
     created_at: String(r.created_at ?? ""),
   };
 };
@@ -79,14 +82,22 @@ export async function removeProduct(id: string) {
     s.products = s.products.filter((x) => x.id !== id);
     return;
   }
-  const client = getWriteClient();
-  const { data, error } = await client.from("products").delete().eq("id", id).select("image_url").maybeSingle();
+  const { data, error } = await getWriteClient().from("products").delete().eq("id", id).select("image_url").maybeSingle();
   if (error) throw new Error(error.message);
+  await removeProductImage(data?.image_url ?? null);
+}
+
+export async function getProductById(id: string): Promise<Product | null> {
+  if (usingMockData()) return mockStore().products.find((p) => p.id === id) ?? null;
+  const { data, error } = await getReadClient().from("products").select("*").eq("id", id).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? toProduct(data) : null;
+}
+
+export async function removeProductImage(imageUrl: string | null) {
   const marker = `/object/public/${PRODUCT_BUCKET}/`;
-  const imageUrl: string | null = data?.image_url ?? null;
-  if (imageUrl?.includes(marker)) {
-    await client.storage.from(PRODUCT_BUCKET).remove([decodeURIComponent(imageUrl.split(marker)[1])]);
-  }
+  if (usingMockData() || !imageUrl?.includes(marker)) return;
+  await getWriteClient().storage.from(PRODUCT_BUCKET).remove([decodeURIComponent(imageUrl.split(marker)[1])]);
 }
 
 export async function uploadProductImage(file: File): Promise<string> {
@@ -113,13 +124,28 @@ export async function getOrders(): Promise<Order[]> {
 
 export type OrderInput = Pick<Order, "customer_name" | "platform" | "description" | "cycle" | "total" | "deposit" | "status">;
 
+const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const newTrackingCode = () => Array.from({ length: 6 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join("");
+
 export async function insertOrder(input: OrderInput) {
   if (usingMockData()) {
-    mockStore().orders.unshift(toOrder({ ...input, id: randomUUID(), created_at: new Date().toISOString() }));
+    mockStore().orders.unshift(
+      toOrder({ ...input, tracking_code: newTrackingCode(), id: randomUUID(), created_at: new Date().toISOString() }),
+    );
     return;
   }
-  const { error } = await getWriteClient().from("orders").insert(input);
+  for (let attempt = 0; ; attempt++) {
+    const { error } = await getWriteClient().from("orders").insert({ ...input, tracking_code: newTrackingCode() });
+    if (!error) return;
+    if (error.code !== "23505" || attempt >= 4) throw new Error(error.message);
+  }
+}
+
+export async function findOrderByCode(code: string): Promise<Order | null> {
+  if (usingMockData()) return mockStore().orders.find((o) => o.tracking_code === code) ?? null;
+  const { data, error } = await getWriteClient().from("orders").select("*").eq("tracking_code", code).maybeSingle();
   if (error) throw new Error(error.message);
+  return data ? toOrder(data) : null;
 }
 
 export async function updateOrder(id: string, patch: Partial<OrderInput>) {
@@ -175,4 +201,29 @@ export async function replaceRates(input: RateInput[]) {
     const { error } = await client.from("quote_rates").upsert(rows);
     if (error) throw new Error(error.message);
   }
+}
+
+// ---------- Store settings ----------
+const DEFAULT_SETTINGS: StoreSettings = { whatsapp_number: WHATSAPP_NUMBER, announcement: null, next_order_date: null };
+
+export async function getSettings(): Promise<StoreSettings> {
+  if (usingMockData()) return { ...mockStore().settings };
+  const { data, error } = await getReadClient().from("store_settings").select("*").eq("id", 1).maybeSingle();
+  if (error || !data) return DEFAULT_SETTINGS;
+  return {
+    whatsapp_number: String(data.whatsapp_number || WHATSAPP_NUMBER),
+    announcement: data.announcement || null,
+    next_order_date: data.next_order_date || null,
+  };
+}
+
+export async function saveSettings(input: StoreSettings) {
+  if (usingMockData()) {
+    mockStore().settings = { ...input };
+    return;
+  }
+  const { error } = await getWriteClient()
+    .from("store_settings")
+    .upsert({ id: 1, ...input, updated_at: new Date().toISOString() });
+  if (error) throw new Error(error.message);
 }

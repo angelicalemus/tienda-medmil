@@ -6,7 +6,10 @@ import { revalidatePath } from "next/cache";
 import { checkPassword, createSessionToken, SESSION_COOKIE, SESSION_MAX_AGE, verifySessionToken } from "@/lib/auth";
 import { CATEGORIES, ORDER_STATUSES, PLATFORMS } from "@/lib/config";
 import {
+  getProductById,
   insertOrder,
+  removeProductImage,
+  saveSettings as saveStoreSettings,
   insertProduct,
   removeOrder,
   removeProduct,
@@ -18,6 +21,7 @@ import {
   type RateInput,
 } from "@/lib/data";
 import type { ActionState, OrderStatus } from "@/lib/types";
+import type { NewProduct } from "@/lib/data";
 
 async function requireAdmin() {
   if (!(await verifySessionToken((await cookies()).get(SESSION_COOKIE)?.value))) {
@@ -57,29 +61,59 @@ export async function logout() {
 }
 
 // ---------- Products ----------
+type ProductFields = Omit<NewProduct, "image_url" | "is_sold_out">;
+
+function parseProduct(fd: FormData): ProductFields | string {
+  const name = str(fd.get("name"));
+  const size = str(fd.get("size")) || "Única";
+  const category = str(fd.get("category"));
+  const description = str(fd.get("description")).slice(0, 600) || null;
+  const price = num(fd.get("price"));
+  const stock = Math.max(0, Math.floor(num(fd.get("stock")) || 0));
+  if (!name) return "Escribe el nombre del producto";
+  if (!Number.isFinite(price) || price <= 0) return "Ingresa un precio válido";
+  if (!CATEGORIES.includes(category as (typeof CATEGORIES)[number])) return "Elige una categoría";
+  return { name, size, category, description, price, stock };
+}
+
+async function readImage(fd: FormData): Promise<string | null> {
+  const file = fd.get("image");
+  if (!(file instanceof File) || file.size === 0) return null;
+  if (!file.type.startsWith("image/")) throw new Error("El archivo debe ser una imagen");
+  if (file.size > 5 * 1024 * 1024) throw new Error("La imagen debe pesar menos de 5 MB");
+  return uploadProductImage(file);
+}
+
 export async function createProduct(_: ActionState, fd: FormData): Promise<ActionState> {
   try {
     await requireAdmin();
-    const name = str(fd.get("name"));
-    const size = str(fd.get("size")) || "Única";
-    const category = str(fd.get("category"));
-    const price = num(fd.get("price"));
-    const stock = Math.max(0, Math.floor(num(fd.get("stock")) || 0));
-    if (!name) return { error: "Escribe el nombre del producto" };
-    if (!Number.isFinite(price) || price <= 0) return { error: "Ingresa un precio válido" };
-    if (!CATEGORIES.includes(category as (typeof CATEGORIES)[number])) return { error: "Elige una categoría" };
-
-    const file = fd.get("image");
-    let image_url: string | null = null;
-    if (file instanceof File && file.size > 0) {
-      if (!file.type.startsWith("image/")) return { error: "El archivo debe ser una imagen" };
-      if (file.size > 5 * 1024 * 1024) return { error: "La imagen debe pesar menos de 5 MB" };
-      image_url = await uploadProductImage(file);
-    }
-
-    await insertProduct({ name, size, category, price, stock, image_url, is_sold_out: stock === 0 });
+    const parsed = parseProduct(fd);
+    if (typeof parsed === "string") return { error: parsed };
+    const image_url = await readImage(fd);
+    await insertProduct({ ...parsed, image_url, is_sold_out: parsed.stock === 0 });
     refresh();
     return { ok: true, message: "Producto publicado" };
+  } catch (e) {
+    return { error: errMsg(e) };
+  }
+}
+
+export async function editProduct(id: string, _: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    await requireAdmin();
+    const parsed = parseProduct(fd);
+    if (typeof parsed === "string") return { error: parsed };
+    const current = await getProductById(id);
+    if (!current) return { error: "El producto ya no existe" };
+    const image_url = await readImage(fd);
+    await updateProduct(id, {
+      ...parsed,
+      ...(image_url ? { image_url } : {}),
+      is_sold_out: parsed.stock === 0 ? true : current.is_sold_out && current.stock === 0 ? false : current.is_sold_out,
+    });
+    if (image_url) await removeProductImage(current.image_url);
+    refresh();
+    return { ok: true, message: "Producto actualizado" };
   } catch (e) {
     return { error: errMsg(e) };
   }
@@ -179,6 +213,25 @@ export async function saveRates(_: ActionState, fd: FormData): Promise<ActionSta
     await replaceRates(rates);
     refresh();
     return { ok: true, message: "Tarifas guardadas" };
+  } catch (e) {
+    return { error: errMsg(e) };
+  }
+}
+
+// ---------- Store settings ----------
+export async function saveSettings(_: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    await requireAdmin();
+    const whatsapp_number = str(fd.get("whatsapp_number")).replace(/\D/g, "");
+    const announcement = str(fd.get("announcement")).slice(0, 160) || null;
+    const next_order_date = str(fd.get("next_order_date")) || null;
+    if (whatsapp_number.length < 8 || whatsapp_number.length > 15) {
+      return { error: "Escribe el número con código de país, ej. 50372266902" };
+    }
+    if (next_order_date && !/^\d{4}-\d{2}-\d{2}$/.test(next_order_date)) return { error: "Fecha inválida" };
+    await saveStoreSettings({ whatsapp_number, announcement, next_order_date });
+    refresh();
+    return { ok: true, message: "Ajustes guardados" };
   } catch (e) {
     return { error: errMsg(e) };
   }

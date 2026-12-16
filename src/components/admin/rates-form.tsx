@@ -23,7 +23,7 @@ export function RatesForm({ rates }: { rates: QuoteRate[] }) {
   );
 
   return (
-    <form action={action} className="mx-auto max-w-2xl space-y-4">
+    <form action={action} className="space-y-4">
       <div className="card space-y-1">
         <h2 className="font-semibold">Fórmula del cotizador</h2>
         <p className="text-sm text-neutral-600">

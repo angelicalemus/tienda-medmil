@@ -6,8 +6,9 @@ import { logout } from "@/app/actions/admin";
 import { OrdersBoard } from "@/components/admin/orders-board";
 import { ProductsAdmin } from "@/components/admin/products-admin";
 import { RatesForm } from "@/components/admin/rates-form";
+import { SettingsForm } from "@/components/admin/settings-form";
 import { STORE_NAME } from "@/lib/config";
-import { getOrders, getProducts, getRates, usingMockData } from "@/lib/data";
+import { getOrders, getProducts, getRates, getSettings, usingMockData } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Administración", robots: { index: false } };
@@ -15,11 +16,12 @@ export const metadata = { title: "Administración", robots: { index: false } };
 const TABS = [
   { id: "pedidos", label: "Pedidos", icon: ClipboardList },
   { id: "catalogo", label: "Catálogo", icon: Package },
-  { id: "tarifas", label: "Tarifas", icon: Settings2 },
+  { id: "ajustes", label: "Ajustes", icon: Settings2 },
 ] as const;
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
-  const { tab: requested } = await searchParams;
+  const { tab: raw } = await searchParams;
+  const requested = raw === "tarifas" ? "ajustes" : raw;
   const tab = TABS.some((t) => t.id === requested) ? requested! : "pedidos";
 
   return (
@@ -69,7 +71,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         )}
         {tab === "pedidos" && <OrdersBoard orders={await getOrders()} />}
         {tab === "catalogo" && <ProductsAdmin products={await getProducts()} />}
-        {tab === "tarifas" && <RatesForm rates={await getRates()} />}
+        {tab === "ajustes" && (
+          <div className="grid gap-5 lg:grid-cols-2">
+            <SettingsForm settings={await getSettings()} />
+            <RatesForm rates={await getRates()} />
+          </div>
+        )}
       </main>
     </div>
   );

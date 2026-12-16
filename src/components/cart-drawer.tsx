@@ -4,9 +4,10 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { MessageCircle, Minus, Plus, ShoppingBag, X } from "lucide-react";
 import { Button, confetti } from "@caeher/meridian-ui";
-import { formatUSD, STORE_NAME, whatsappUrl } from "@/lib/config";
+import { formatUSD, STORE_NAME } from "@/lib/config";
 import { useCart } from "./cart-context";
 import { ProductImage } from "./product-image";
+import { useWhatsApp } from "./store-context";
 
 export function FloatingCartButton() {
   const { count, total, setOpen } = useCart();
@@ -28,6 +29,7 @@ export function FloatingCartButton() {
 
 export function CartDrawer() {
   const { items, total, open, setOpen, setQty, remove, clear } = useCart();
+  const waUrl = useWhatsApp();
   const [step, setStep] = useState<"cart" | "checkout">("cart");
   const [name, setName] = useState("");
   const [place, setPlace] = useState("");
@@ -52,7 +54,7 @@ export function CartDrawer() {
       `Nombre: ${name.trim()}`,
       `Ciudad / punto de entrega: ${place.trim()}`,
     ].join("\n");
-    window.open(whatsappUrl(msg), "_blank");
+    window.open(waUrl(msg), "_blank");
     void confetti({ colors: ["#fb7185", "#f472b6", "#fdba74", "#25D366"] });
     clear();
     setOpen(false);

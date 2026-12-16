@@ -82,3 +82,34 @@ grant all on public.products, public.orders, public.quote_rates to service_role;
 
 -- Público (anon): solo lectura del catálogo y las tarifas. RLS sigue aplicando.
 grant select on public.products, public.quote_rates to anon, authenticated;
+
+-- ---------- Migración 002 (descripción, Tecnología, seguimiento y ajustes) ----------
+-- Productos
+alter table public.products add column if not exists description text;
+alter table public.products drop constraint if exists products_category_check;
+alter table public.products add constraint products_category_check
+  check (category in ('Ropa','Accesorios','Hogar','Belleza','Tecnología'));
+
+-- Pedidos: código para que la clienta consulte su estado
+alter table public.orders add column if not exists tracking_code text;
+update public.orders
+  set tracking_code = upper(substr(md5(random()::text || id::text), 1, 6))
+  where tracking_code is null;
+create unique index if not exists orders_tracking_code_idx on public.orders (tracking_code);
+
+-- Configuración de la tienda (una sola fila)
+create table if not exists public.store_settings (
+  id               integer primary key default 1 check (id = 1),
+  whatsapp_number  text not null default '50372266902',
+  announcement     text,
+  next_order_date  date,
+  updated_at       timestamptz not null default now()
+);
+insert into public.store_settings (id) values (1) on conflict (id) do nothing;
+
+alter table public.store_settings enable row level security;
+drop policy if exists "Public read store_settings" on public.store_settings;
+create policy "Public read store_settings" on public.store_settings for select using (true);
+
+grant all on public.store_settings to service_role;
+grant select on public.store_settings to anon, authenticated;

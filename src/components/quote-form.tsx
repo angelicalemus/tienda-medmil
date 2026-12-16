@@ -1,11 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Link as LinkIcon, MessageCircle, Minus, Plus } from "lucide-react";
+import { CalendarClock, Link as LinkIcon, MessageCircle, Minus, Plus } from "lucide-react";
 import { BorderBeam, NoiseOverlay } from "@caeher/meridian-ui";
-import { formatUSD, PLATFORMS, STORE_NAME, whatsappUrl } from "@/lib/config";
+import { formatOrderDate, formatUSD, PLATFORMS, STORE_NAME } from "@/lib/config";
 import { calcQuote } from "@/lib/quote";
 import type { QuoteRate } from "@/lib/types";
+import { useStore, useWhatsApp } from "./store-context";
 
 export function QuoteForm({ rates }: { rates: QuoteRate[] }) {
   const [platform, setPlatform] = useState<string>(PLATFORMS[0]);
@@ -14,6 +15,8 @@ export function QuoteForm({ rates }: { rates: QuoteRate[] }) {
   const [qty, setQty] = useState(1);
   const [rateId, setRateId] = useState(rates[0]?.id ?? "");
   const [details, setDetails] = useState("");
+  const waUrl = useWhatsApp();
+  const nextOrder = formatOrderDate(useStore().next_order_date);
 
   const rate = rates.find((r) => r.id === rateId);
   const priceNum = Number(price.replace(",", "."));
@@ -35,7 +38,7 @@ export function QuoteForm({ rates }: { rates: QuoteRate[] }) {
     ]
       .filter((l) => l !== null)
       .join("\n");
-    window.open(whatsappUrl(msg), "_blank");
+    window.open(waUrl(msg), "_blank");
   };
 
   if (rates.length === 0) {
@@ -43,7 +46,8 @@ export function QuoteForm({ rates }: { rates: QuoteRate[] }) {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
+      <Step n={1} title="¿De qué app es tu producto?">
       <div className="grid grid-cols-2 gap-2 rounded-full bg-neutral-100 p-1">
         {PLATFORMS.map((p) => (
           <button
@@ -55,7 +59,9 @@ export function QuoteForm({ rates }: { rates: QuoteRate[] }) {
           </button>
         ))}
       </div>
+      </Step>
 
+      <Step n={2} title="Pega el enlace y el precio que ves en la app">
       <label className="block">
         <span className="mb-1.5 block text-sm font-medium text-neutral-700">Enlace del producto</span>
         <div className="relative">
@@ -99,8 +105,9 @@ export function QuoteForm({ rates }: { rates: QuoteRate[] }) {
         </div>
       </div>
 
-      <div>
-        <span className="mb-1.5 block text-sm font-medium text-neutral-700">Tipo de artículo</span>
+      </Step>
+
+      <Step n={3} title="Elige el tipo de artículo">
         <div className="grid grid-cols-2 gap-2">
           {rates.map((r) => (
             <button
@@ -110,11 +117,13 @@ export function QuoteForm({ rates }: { rates: QuoteRate[] }) {
                 rateId === r.id ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-200 text-neutral-700 hover:border-neutral-400"
               }`}
             >
-              {r.label}
+              <span className="block leading-snug">{r.label}</span>
+              <span className={`mt-0.5 block text-[11px] font-normal ${rateId === r.id ? "text-white/70" : "text-neutral-400"}`}>
+                +{r.commission_percent}% · {formatUSD(r.fixed_fee)} c/u
+              </span>
             </button>
           ))}
         </div>
-      </div>
 
       <label className="block">
         <span className="mb-1.5 block text-sm font-medium text-neutral-700">
@@ -122,20 +131,31 @@ export function QuoteForm({ rates }: { rates: QuoteRate[] }) {
         </span>
         <input value={details} onChange={(e) => setDetails(e.target.value)} placeholder="Ej. Talla M, color negro" className="input" />
       </label>
+      </Step>
 
       <div className="fx-surface overflow-hidden rounded-3xl bg-gradient-to-br from-rose-50 via-white to-amber-50 p-5 ring-1 ring-neutral-100">
         <NoiseOverlay layer="under" opacity={0.14} />
         {valid && <BorderBeam size={120} duration={7} colorFrom="#fb7185" colorTo="#fdba74" />}
         <div className="space-y-1.5 text-sm text-neutral-600">
           <Row label={`Precio del producto${q.qty > 1 ? ` (×${q.qty})` : ""}`} value={formatUSD(q.subtotal)} />
-          <Row label="Servicio y envío" value={formatUSD(q.commission + q.fee)} />
+          <Row label={`Comisión (${rate?.commission_percent ?? 0}%)`} value={formatUSD(q.commission)} />
+          <Row label="Envío y manejo" value={formatUSD(q.fee)} />
         </div>
         <div className="mt-3 flex items-end justify-between border-t border-neutral-200/70 pt-3">
           <span className="text-sm font-medium">Precio final</span>
           <span className="text-3xl font-semibold tracking-tight">{formatUSD(valid ? q.total : 0)}</span>
         </div>
-        <p className="mt-2 text-xs text-neutral-500">Precio puesto en El Salvador. Sujeto a confirmación de disponibilidad.</p>
+        <p className="mt-2 text-xs text-neutral-500">Precio estimado. Te confirmamos el total final por WhatsApp antes de pedir.</p>
       </div>
+
+      {nextOrder && (
+        <p className="flex items-center gap-2 rounded-2xl bg-amber-50 px-4 py-3 text-xs text-amber-800">
+          <CalendarClock className="h-4 w-4 shrink-0" />
+          <span>
+            Próximo pedido: <b>{nextOrder}</b>. Aparta tu lugar antes de esa fecha.
+          </span>
+        </p>
+      )}
 
       <button
         onClick={send}
@@ -155,5 +175,19 @@ function Row({ label, value }: { label: string; value: string }) {
       <span>{label}</span>
       <span className="font-medium text-neutral-800">{value}</span>
     </div>
+  );
+}
+
+function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-3">
+      <h2 className="flex items-center gap-2.5 text-sm font-semibold text-neutral-900">
+        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-gradient-to-br from-rose-500 to-orange-400 text-xs font-bold text-white">
+          {n}
+        </span>
+        {title}
+      </h2>
+      {children}
+    </section>
   );
 }
