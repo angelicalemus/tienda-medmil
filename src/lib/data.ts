@@ -1,8 +1,8 @@
-import { randomInt, randomUUID } from "crypto";
+import { randomUUID } from "crypto";
 import { mockStore } from "./mock";
 import { getReadClient, getWriteClient, isSupabaseConfigured, PRODUCT_BUCKET } from "./supabase";
 import { WHATSAPP_NUMBER } from "./config";
-import type { Order, OrderStatus, Product, QuoteRate, StoreSettings } from "./types";
+import type { DeliveryMethod, Order, OrderStatus, Product, QuoteRate, StoreSettings } from "./types";
 
 export const usingMockData = () => !isSupabaseConfigured();
 
@@ -22,6 +22,7 @@ const toProduct = (r: Record<string, unknown>): Product => ({
 const toOrder = (r: Record<string, unknown>): Order => {
   const total = Number(r.total ?? 0);
   const deposit = Number(r.deposit ?? 0);
+  const shipping_fee = Number(r.shipping_fee ?? 0);
   return {
     id: String(r.id),
     customer_name: String(r.customer_name ?? ""),
@@ -30,9 +31,13 @@ const toOrder = (r: Record<string, unknown>): Order => {
     cycle: (r.cycle as string) || null,
     total,
     deposit,
-    balance: Math.round((total - deposit) * 100) / 100,
+    balance: Math.round((total + shipping_fee - deposit) * 100) / 100,
     status: (r.status as OrderStatus) ?? "pendiente",
     tracking_code: (r.tracking_code as string) || null,
+    phone: (r.phone as string) || null,
+    delivery_method: (r.delivery_method as DeliveryMethod) || null,
+    delivery_note: (r.delivery_note as string) || null,
+    shipping_fee,
     created_at: String(r.created_at ?? ""),
   };
 };
@@ -122,23 +127,31 @@ export async function getOrders(): Promise<Order[]> {
   return (data ?? []).map(toOrder);
 }
 
-export type OrderInput = Pick<Order, "customer_name" | "platform" | "description" | "cycle" | "total" | "deposit" | "status">;
-
-const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-const newTrackingCode = () => Array.from({ length: 6 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join("");
+export type OrderInput = Pick<
+  Order,
+  | "customer_name"
+  | "platform"
+  | "description"
+  | "cycle"
+  | "total"
+  | "deposit"
+  | "status"
+  | "phone"
+  | "delivery_method"
+  | "delivery_note"
+  | "shipping_fee"
+>;
 
 export async function insertOrder(input: OrderInput) {
   if (usingMockData()) {
-    mockStore().orders.unshift(
-      toOrder({ ...input, tracking_code: newTrackingCode(), id: randomUUID(), created_at: new Date().toISOString() }),
-    );
+    const s = mockStore();
+    s.orderSeq += 1;
+    const tracking_code = `MED-${String(s.orderSeq).padStart(3, "0")}`;
+    s.orders.unshift(toOrder({ ...input, tracking_code, id: randomUUID(), created_at: new Date().toISOString() }));
     return;
   }
-  for (let attempt = 0; ; attempt++) {
-    const { error } = await getWriteClient().from("orders").insert({ ...input, tracking_code: newTrackingCode() });
-    if (!error) return;
-    if (error.code !== "23505" || attempt >= 4) throw new Error(error.message);
-  }
+  const { error } = await getWriteClient().from("orders").insert(input);
+  if (error) throw new Error(error.message);
 }
 
 export async function findOrderByCode(code: string): Promise<Order | null> {
@@ -146,6 +159,22 @@ export async function findOrderByCode(code: string): Promise<Order | null> {
   const { data, error } = await getWriteClient().from("orders").select("*").eq("tracking_code", code).maybeSingle();
   if (error) throw new Error(error.message);
   return data ? toOrder(data) : null;
+}
+
+export async function findOrdersByPhone(phone: string): Promise<Order[]> {
+  const last8 = phone.replace(/\D/g, "").slice(-8);
+  if (last8.length < 8) return [];
+  if (usingMockData()) {
+    return mockStore().orders.filter((o) => (o.phone ?? "").replace(/\D/g, "").endsWith(last8)).sort(byNewest).slice(0, 10);
+  }
+  const { data, error } = await getWriteClient()
+    .from("orders")
+    .select("*")
+    .like("phone", `%${last8}`)
+    .order("created_at", { ascending: false })
+    .limit(10);
+  if (error) throw new Error(error.message);
+  return (data ?? []).map(toOrder);
 }
 
 export async function updateOrder(id: string, patch: Partial<OrderInput>) {
@@ -204,7 +233,7 @@ export async function replaceRates(input: RateInput[]) {
 }
 
 // ---------- Store settings ----------
-const DEFAULT_SETTINGS: StoreSettings = { whatsapp_number: WHATSAPP_NUMBER, announcement: null, next_order_date: null };
+const DEFAULT_SETTINGS: StoreSettings = { whatsapp_number: WHATSAPP_NUMBER, announcement: null, order_deadline: null };
 
 export async function getSettings(): Promise<StoreSettings> {
   if (usingMockData()) return { ...mockStore().settings };
@@ -213,7 +242,7 @@ export async function getSettings(): Promise<StoreSettings> {
   return {
     whatsapp_number: String(data.whatsapp_number || WHATSAPP_NUMBER),
     announcement: data.announcement || null,
-    next_order_date: data.next_order_date || null,
+    order_deadline: data.order_deadline || null,
   };
 }
 

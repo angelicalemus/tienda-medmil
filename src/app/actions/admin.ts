@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { checkPassword, createSessionToken, SESSION_COOKIE, SESSION_MAX_AGE, verifySessionToken } from "@/lib/auth";
-import { CATEGORIES, ORDER_STATUSES, PLATFORMS } from "@/lib/config";
+import { CATEGORIES, DELIVERY_OPTIONS, inputToDeadline, ORDER_STATUSES, PLATFORMS } from "@/lib/config";
 import {
   getProductById,
   insertOrder,
@@ -20,7 +20,7 @@ import {
   type OrderInput,
   type RateInput,
 } from "@/lib/data";
-import type { ActionState, OrderStatus } from "@/lib/types";
+import type { ActionState, DeliveryMethod, OrderStatus } from "@/lib/types";
 import type { NewProduct } from "@/lib/data";
 
 async function requireAdmin() {
@@ -147,13 +147,20 @@ function parseOrder(fd: FormData): OrderInput | string {
   const total = num(fd.get("total"));
   const deposit = num(fd.get("deposit") || "0");
   const status = (str(fd.get("status")) || "pendiente") as OrderStatus;
+  const phone = str(fd.get("phone")).replace(/[^\d+]/g, "").slice(0, 16) || null;
+  const delivery_method = (str(fd.get("delivery_method")) || null) as DeliveryMethod | null;
+  const delivery_note = str(fd.get("delivery_note")).slice(0, 200) || null;
+  const shipping_fee = num(fd.get("shipping_fee") || "0");
   if (!customer_name) return "Escribe el nombre de la clienta";
   if (!PLATFORMS.includes(platform as (typeof PLATFORMS)[number])) return "Elige la plataforma";
   if (!Number.isFinite(total) || total < 0) return "Total inválido";
   if (!Number.isFinite(deposit) || deposit < 0) return "Anticipo inválido";
-  if (deposit > total) return "El anticipo no puede ser mayor al total";
+  if (!Number.isFinite(shipping_fee) || shipping_fee < 0) return "Costo de envío inválido";
+  if (deposit > total + shipping_fee) return "El anticipo no puede ser mayor al total";
   if (!ORDER_STATUSES.some((s) => s.value === status)) return "Estado inválido";
-  return { customer_name, platform, description, cycle, total, deposit, status };
+  if (delivery_method && !DELIVERY_OPTIONS.some((d) => d.value === delivery_method)) return "Modalidad de entrega inválida";
+  if (phone && phone.replace(/\D/g, "").length < 8) return "Teléfono inválido (8 dígitos)";
+  return { customer_name, platform, description, cycle, total, deposit, status, phone, delivery_method, delivery_note, shipping_fee };
 }
 
 export async function createOrder(_: ActionState, fd: FormData): Promise<ActionState> {
@@ -224,12 +231,13 @@ export async function saveSettings(_: ActionState, fd: FormData): Promise<Action
     await requireAdmin();
     const whatsapp_number = str(fd.get("whatsapp_number")).replace(/\D/g, "");
     const announcement = str(fd.get("announcement")).slice(0, 160) || null;
-    const next_order_date = str(fd.get("next_order_date")) || null;
+    const rawDeadline = str(fd.get("order_deadline"));
+    const order_deadline = rawDeadline ? inputToDeadline(rawDeadline) : null;
     if (whatsapp_number.length < 8 || whatsapp_number.length > 15) {
       return { error: "Escribe el número con código de país, ej. 50372266902" };
     }
-    if (next_order_date && !/^\d{4}-\d{2}-\d{2}$/.test(next_order_date)) return { error: "Fecha inválida" };
-    await saveStoreSettings({ whatsapp_number, announcement, next_order_date });
+    if (rawDeadline && !order_deadline) return { error: "Fecha límite inválida" };
+    await saveStoreSettings({ whatsapp_number, announcement, order_deadline });
     refresh();
     return { ok: true, message: "Ajustes guardados" };
   } catch (e) {

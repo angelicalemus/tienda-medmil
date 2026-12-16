@@ -1,10 +1,11 @@
 "use client";
 
 import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { ExternalLink, PackageSearch, Pencil, Plus, Send, Trash, X } from "lucide-react";
+import { Copy, ExternalLink, MapPin, PackageSearch, Pencil, Phone, Plus, ReceiptText, Send, Trash, Truck, X } from "lucide-react";
 import { createOrder, deleteOrder, editOrder, setOrderStatus } from "@/app/actions/admin";
-import { Badge, StatCard, StatGrid } from "@caeher/meridian-ui";
-import { formatUSD, ORDER_STATUSES, PLATFORMS, statusMeta, STORE_NAME } from "@/lib/config";
+import { Badge } from "@caeher/meridian-ui";
+import { customerWhatsApp, DELIVERY_OPTIONS, deliveryMeta, formatUSD, orderGrandTotal, ORDER_STATUSES, PLATFORMS, statusMeta, STORE_NAME } from "@/lib/config";
+import { BrandLogo } from "../brand-logo";
 import type { ActionState, Order, OrderStatus } from "@/lib/types";
 import { FormMessage, SubmitButton } from "./submit-button";
 
@@ -20,24 +21,13 @@ export function OrdersBoard({ orders }: { orders: Order[] }) {
     (o) =>
       (status === "todos" || (status === "activos" ? o.status !== "entregado" : o.status === status)) &&
       (!cycle || o.cycle === cycle) &&
-      (!query || `${o.customer_name} ${o.description}`.toLowerCase().includes(query.toLowerCase())),
-  );
-
-  const totals = filtered.reduce(
-    (acc, o) => ({ total: acc.total + o.total, deposit: acc.deposit + o.deposit, balance: acc.balance + o.balance }),
-    { total: 0, deposit: 0, balance: 0 },
+      (!query || `${o.customer_name} ${o.description} ${o.tracking_code ?? ""} ${o.phone ?? ""}`.toLowerCase().includes(query.toLowerCase())),
   );
 
   const countBy = (s: string) => orders.filter((o) => o.status === s).length;
 
   return (
     <div className="space-y-4">
-      <StatGrid className="grid-cols-3 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-3">
-        <StatCard className="rounded-2xl p-3 sm:p-4" label="Total a cobrar" value={<span className="text-base sm:text-2xl">{formatUSD(totals.total)}</span>} sub={`${filtered.length} pedidos`} />
-        <StatCard className="rounded-2xl p-3 sm:p-4" label="Anticipos" value={<span className="text-base text-emerald-600 sm:text-2xl">{formatUSD(totals.deposit)}</span>} />
-        <StatCard className="rounded-2xl p-3 sm:p-4" label="Saldo pendiente" value={<span className="text-base text-rose-600 sm:text-2xl">{formatUSD(totals.balance)}</span>} />
-      </StatGrid>
-
       {showNew ? (
         <NewOrder cycles={cycles} onClose={() => setShowNew(false)} />
       ) : (
@@ -65,7 +55,7 @@ export function OrdersBoard({ orders }: { orders: Order[] }) {
           ))}
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar clienta…" className="input h-10" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar clienta, código o teléfono…" className="input h-10" />
           <select value={cycle} onChange={(e) => setCycle(e.target.value)} className="input h-10">
             <option value="">Todos los ciclos</option>
             {cycles.map((c) => (
@@ -109,11 +99,16 @@ function NewOrder({ cycles, onClose }: { cycles: string[]; onClose: () => void }
 function OrderFields({ order, cycles }: { order?: Order; cycles: string[] }) {
   const [total, setTotal] = useState(order ? String(order.total) : "");
   const [deposit, setDeposit] = useState(order ? String(order.deposit) : "");
-  const balance = (Number(total) || 0) - (Number(deposit) || 0);
+  const [shipping, setShipping] = useState(order?.shipping_fee ? String(order.shipping_fee) : "");
+  const [delivery, setDelivery] = useState<string>(order?.delivery_method ?? "");
+  const balance = (Number(total) || 0) + (Number(shipping) || 0) - (Number(deposit) || 0);
   const listId = `cycles-${order?.id ?? "new"}`;
   return (
     <div className="space-y-3">
-      <input name="customer_name" required defaultValue={order?.customer_name} placeholder="Nombre de la clienta" className="input" />
+      <div className="grid grid-cols-[1.4fr_1fr] gap-3">
+        <input name="customer_name" required defaultValue={order?.customer_name} placeholder="Nombre de la clienta" className="input" />
+        <input name="phone" type="tel" inputMode="tel" defaultValue={order?.phone ?? ""} placeholder="Teléfono" aria-label="Teléfono" className="input" />
+      </div>
       <div className="grid grid-cols-2 gap-3">
         <select name="platform" defaultValue={order?.platform ?? "SHEIN"} className="input">
           {PLATFORMS.map((p) => (
@@ -141,8 +136,24 @@ function OrderFields({ order, cycles }: { order?: Order; cycles: string[] }) {
           <option key={c} value={c} />
         ))}
       </datalist>
-      <div className="grid grid-cols-3 gap-2">
-        <MoneyInput name="total" label="Total" value={total} onChange={setTotal} required />
+      <select name="delivery_method" value={delivery} onChange={(e) => setDelivery(e.target.value)} className="input" aria-label="Modalidad de entrega">
+        <option value="">Entrega: por definir</option>
+        {DELIVERY_OPTIONS.map((d, i) => (
+          <option key={d.value} value={d.value}>
+            {i + 1}) {d.label}
+          </option>
+        ))}
+      </select>
+      <input
+        name="delivery_note"
+        defaultValue={order?.delivery_note ?? ""}
+        maxLength={200}
+        placeholder={delivery === "envio" ? "Dirección, paquetería o nota del envío" : "Nota de entrega (opcional)"}
+        className="input"
+      />
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <MoneyInput name="total" label="Monto pedido" value={total} onChange={setTotal} required />
+        <MoneyInput name="shipping_fee" label="Envío extra" value={shipping} onChange={setShipping} />
         <MoneyInput name="deposit" label="Anticipo" value={deposit} onChange={setDeposit} />
         <div>
           <span className="mb-1 block text-xs font-medium text-neutral-500">Saldo</span>
@@ -181,6 +192,7 @@ function isUrl(s: string) {
 
 function OrderCard({ order: o, cycles }: { order: Order; cycles: string[] }) {
   const [editing, setEditing] = useState(false);
+  const [receipt, setReceipt] = useState(false);
   const [pending, start] = useTransition();
   const meta = statusMeta(o.status);
   const [state, action] = useActionState(editOrder.bind(null, o.id) as (s: ActionState, fd: FormData) => Promise<ActionState>, {});
@@ -233,12 +245,14 @@ function OrderCard({ order: o, cycles }: { order: Order; cycles: string[] }) {
           <p className="line-clamp-2 text-sm text-neutral-600">{o.description}</p>
         ))}
 
+      <DeliveryLine order={o} />
+
       {o.tracking_code && <TrackingCode order={o} />}
 
       <dl className="grid grid-cols-3 gap-2 rounded-2xl bg-neutral-50 p-3 text-center">
         <div>
-          <dt className="text-[11px] text-neutral-500">Total</dt>
-          <dd className="text-sm font-semibold">{formatUSD(o.total)}</dd>
+          <dt className="text-[11px] text-neutral-500">Total{o.shipping_fee > 0 ? " + envío" : ""}</dt>
+          <dd className="text-sm font-semibold">{formatUSD(orderGrandTotal(o))}</dd>
         </div>
         <div>
           <dt className="text-[11px] text-neutral-500">Anticipo</dt>
@@ -264,6 +278,9 @@ function OrderCard({ order: o, cycles }: { order: Order; cycles: string[] }) {
             </option>
           ))}
         </select>
+        <button onClick={() => setReceipt(true)} className="btn-ghost" aria-label="Ver comprobante">
+          <ReceiptText className="h-3.5 w-3.5" /> <span className="max-sm:sr-only">Ver comprobante</span>
+        </button>
         <button onClick={() => setEditing(true)} className="btn-ghost" aria-label="Editar">
           <Pencil className="h-3.5 w-3.5" />
         </button>
@@ -276,19 +293,161 @@ function OrderCard({ order: o, cycles }: { order: Order; cycles: string[] }) {
           <Trash className="h-3.5 w-3.5" />
         </button>
       </div>
+      {receipt && <Receipt order={o} onClose={() => setReceipt(false)} />}
     </article>
+  );
+}
+
+function DeliveryLine({ order: o }: { order: Order }) {
+  const d = deliveryMeta(o.delivery_method);
+  const Icon = d?.value === "envio" ? Truck : MapPin;
+  return (
+    <div className="space-y-1 text-xs text-neutral-600">
+      <p className="flex items-start gap-1.5">
+        <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-600" />
+        <span>
+          {d ? d.label : <span className="text-neutral-400">Entrega por definir</span>}
+          {o.shipping_fee > 0 && <b className="ml-1 font-semibold text-neutral-800">+{formatUSD(o.shipping_fee)} envío</b>}
+          {o.delivery_note && <span className="block text-neutral-500">{o.delivery_note}</span>}
+        </span>
+      </p>
+      {o.phone && (
+        <p className="flex items-center gap-1.5">
+          <Phone className="h-3.5 w-3.5 shrink-0 text-sky-600" /> {o.phone}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function receiptText(o: Order) {
+  const d = deliveryMeta(o.delivery_method);
+  return [
+    `*${STORE_NAME} · Comprobante de pedido*`,
+    `Código: *${o.tracking_code ?? "—"}*`,
+    `Clienta: ${o.customer_name}`,
+    `Plataforma: ${o.platform}${o.cycle ? ` · ${o.cycle}` : ""}`,
+    `Entrega: ${d ? d.label : "Por definir"}`,
+    o.delivery_note ? `Nota de entrega: ${o.delivery_note}` : null,
+    o.description ? `Detalle: ${o.description}` : null,
+    "",
+    `Monto del pedido: ${formatUSD(o.total)}`,
+    o.shipping_fee > 0 ? `Envío extra: ${formatUSD(o.shipping_fee)}` : null,
+    `*Total: ${formatUSD(orderGrandTotal(o))}*`,
+    `Abono pagado: ${formatUSD(o.deposit)}`,
+    `*Saldo pendiente: ${formatUSD(o.balance)}*`,
+    `Estado: ${statusMeta(o.status).step}`,
+    o.tracking_code ? `\nRastrea tu pedido: ${window.location.origin}/seguimiento?q=${o.tracking_code}` : null,
+  ]
+    .filter((l) => l !== null)
+    .join("\n");
+}
+
+function Receipt({ order: o, onClose }: { order: Order; onClose: () => void }) {
+  const [copied, setCopied] = useState(false);
+  const d = deliveryMeta(o.delivery_method);
+  const meta = statusMeta(o.status);
+  const phone = customerWhatsApp(o.phone);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [onClose]);
+  const copy = async () => {
+    await navigator.clipboard.writeText(receiptText(o));
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+  const share = () => window.open(`https://wa.me/${phone ?? ""}?text=${encodeURIComponent(receiptText(o))}`, "_blank");
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/50 p-4 backdrop-blur-[2px]" onClick={onClose} role="dialog" aria-modal="true" aria-label="Comprobante">
+      <div className="w-full max-w-sm space-y-3" onClick={(e) => e.stopPropagation()}>
+        <div id={`receipt-${o.id}`} className="overflow-hidden rounded-3xl bg-white shadow-2xl">
+          <div className="flex items-center gap-3 bg-gradient-to-r from-emerald-100 via-sky-100 to-blue-200 p-4">
+            <BrandLogo size={56} className="rounded-2xl ring-1 ring-white/70" />
+            <div className="min-w-0">
+              <p className="text-base font-semibold">{STORE_NAME}</p>
+              <p className="text-xs text-neutral-600">Comprobante de pedido</p>
+            </div>
+            <span className="ml-auto rounded-xl bg-white px-2.5 py-1.5 text-center">
+              <span className="block text-[9px] uppercase tracking-wider text-neutral-500">Código</span>
+              <b className="font-mono text-sm tracking-wider">{o.tracking_code ?? "—"}</b>
+            </span>
+          </div>
+          <div className="space-y-3 p-4 text-sm">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-xs text-neutral-500">Clienta</p>
+                <p className="font-semibold">{o.customer_name}</p>
+                <p className="text-xs text-neutral-500">
+                  {o.platform}
+                  {o.cycle ? ` · ${o.cycle}` : ""} · {new Date(o.created_at).toLocaleDateString("es-SV", { day: "numeric", month: "short", year: "numeric" })}
+                </p>
+              </div>
+              <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ${meta.className}`}>{meta.label}</span>
+            </div>
+            <div className="rounded-2xl bg-sky-50 p-3">
+              <p className="text-xs text-neutral-500">Entrega</p>
+              <p className="font-medium">{d ? d.label : "Por definir"}</p>
+              {o.delivery_note && <p className="text-xs text-neutral-600">{o.delivery_note}</p>}
+            </div>
+            {o.description && (
+              <div>
+                <p className="text-xs text-neutral-500">Detalle</p>
+                <p className="line-clamp-4 break-words text-neutral-700">{o.description}</p>
+              </div>
+            )}
+            <dl className="space-y-1.5 border-t border-dashed border-neutral-200 pt-3">
+              <ReceiptRow label="Monto del pedido" value={formatUSD(o.total)} />
+              {o.shipping_fee > 0 && <ReceiptRow label="Envío extra" value={formatUSD(o.shipping_fee)} />}
+              <ReceiptRow label="Total" value={formatUSD(orderGrandTotal(o))} strong />
+              <ReceiptRow label="Abono pagado" value={formatUSD(o.deposit)} className="text-emerald-600" />
+              <div className="flex items-center justify-between rounded-2xl bg-neutral-900 px-3 py-2.5 text-white">
+                <dt className="text-sm">Saldo pendiente</dt>
+                <dd className="text-lg font-semibold">{formatUSD(o.balance)}</dd>
+              </div>
+            </dl>
+            <p className="text-center text-[11px] text-neutral-400">Metapán (sábados) · Santa Ana (lunes a viernes) · Envíos a todo el país</p>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <button onClick={copy} className="btn-primary bg-white text-neutral-900">
+            <Copy className="h-4 w-4" /> {copied ? "¡Copiado!" : "Copiar texto"}
+          </button>
+          <button onClick={share} className="btn-primary bg-[#25D366]">
+            <Send className="h-4 w-4" /> WhatsApp
+          </button>
+        </div>
+        <button onClick={onClose} className="w-full py-2 text-sm font-medium text-white/80">
+          Cerrar
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ReceiptRow({ label, value, strong, className = "" }: { label: string; value: string; strong?: boolean; className?: string }) {
+  return (
+    <div className={`flex justify-between ${strong ? "font-semibold" : "text-neutral-600"} ${className}`}>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
+    </div>
   );
 }
 
 function TrackingCode({ order: o }: { order: Order }) {
   const share = () => {
-    const link = `${window.location.origin}/seguimiento?codigo=${o.tracking_code}`;
+    const link = `${window.location.origin}/seguimiento?q=${o.tracking_code}`;
     const text = [
       `¡Hola ${o.customer_name.split(" ")[0]}! Tu encargo de ${o.platform} en ${STORE_NAME} quedó registrado.`,
       `Código de seguimiento: *${o.tracking_code}*`,
       `Consulta el estado aquí: ${link}`,
     ].join("\n");
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+    window.open(`https://wa.me/${customerWhatsApp(o.phone) ?? ""}?text=${encodeURIComponent(text)}`, "_blank");
   };
   return (
     <div className="flex items-center justify-between gap-2 rounded-2xl border border-dashed border-neutral-200 px-3 py-2">

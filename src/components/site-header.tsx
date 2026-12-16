@@ -10,7 +10,7 @@ import { useCart } from "./cart-context";
 const NAV = [
   { href: "/", label: "Tienda", icon: Store },
   { href: "/cotizar", label: "Cotizar mi pedido", short: "Cotizar", icon: Calculator },
-  { href: "/seguimiento", label: "Mi pedido", icon: PackageSearch },
+  { href: "/seguimiento", label: "Rastrea tu pedido", short: "Rastrear", icon: PackageSearch },
 ];
 
 export function SiteHeader() {

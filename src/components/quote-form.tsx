@@ -3,9 +3,10 @@
 import { useMemo, useState } from "react";
 import { CalendarClock, Link as LinkIcon, MessageCircle, Minus, Plus } from "lucide-react";
 import { BorderBeam, NoiseOverlay } from "@caeher/meridian-ui";
-import { formatOrderDate, formatUSD, PLATFORMS, STORE_NAME } from "@/lib/config";
+import { deliveryMeta, formatDeadline, formatUSD, PLATFORMS, STORE_NAME } from "@/lib/config";
 import { calcQuote } from "@/lib/quote";
-import type { QuoteRate } from "@/lib/types";
+import type { DeliveryMethod, QuoteRate } from "@/lib/types";
+import { DeliveryPicker } from "./delivery-picker";
 import { useStore, useWhatsApp } from "./store-context";
 
 export function QuoteForm({ rates }: { rates: QuoteRate[] }) {
@@ -16,12 +17,16 @@ export function QuoteForm({ rates }: { rates: QuoteRate[] }) {
   const [rateId, setRateId] = useState(rates[0]?.id ?? "");
   const [details, setDetails] = useState("");
   const waUrl = useWhatsApp();
-  const nextOrder = formatOrderDate(useStore().next_order_date);
+  const deadline = useStore().order_deadline;
+  const nextOrder = deadline && new Date(deadline).getTime() > Date.now() ? formatDeadline(deadline) : null;
+  const [delivery, setDelivery] = useState<DeliveryMethod | null>(null);
+  const [address, setAddress] = useState("");
+  const ship = delivery === "envio";
 
   const rate = rates.find((r) => r.id === rateId);
   const priceNum = Number(price.replace(",", "."));
   const q = useMemo(() => calcQuote(priceNum, qty, rate), [priceNum, qty, rate]);
-  const valid = priceNum > 0 && !!rate;
+  const valid = priceNum > 0 && !!rate && !!delivery && (!ship || address.trim().length > 2);
 
   const send = () => {
     const msg = [
@@ -33,8 +38,11 @@ export function QuoteForm({ rates }: { rates: QuoteRate[] }) {
       `Cantidad: ${q.qty}`,
       details.trim() ? `Talla / color / notas: ${details.trim()}` : null,
       `Precio en la app: ${formatUSD(priceNum)} c/u`,
+      `Entrega: ${deliveryMeta(delivery)?.label}`,
+      ship ? `Dirección / ciudad de envío: ${address.trim()}` : null,
       "",
       `*Precio final cotizado: ${formatUSD(q.total)}*`,
+      ship ? "(+ costo de envío a coordinar según ubicación/paquetería)" : null,
     ]
       .filter((l) => l !== null)
       .join("\n");
@@ -133,6 +141,19 @@ export function QuoteForm({ rates }: { rates: QuoteRate[] }) {
       </label>
       </Step>
 
+      <Step n={4} title="¿Cómo quieres recibirlo?">
+        <DeliveryPicker value={delivery} onChange={setDelivery} />
+        {ship && (
+          <input
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            placeholder="Ciudad o dirección para el envío"
+            aria-label="Ciudad o dirección para el envío"
+            className="input"
+          />
+        )}
+      </Step>
+
       <div className="fx-surface overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-50 via-white to-sky-50 p-5 ring-1 ring-neutral-100">
         <NoiseOverlay layer="under" opacity={0.14} />
         {valid && <BorderBeam size={120} duration={7} colorFrom="#34d399" colorTo="#60a5fa" />}
@@ -140,6 +161,7 @@ export function QuoteForm({ rates }: { rates: QuoteRate[] }) {
           <Row label={`Precio del producto${q.qty > 1 ? ` (×${q.qty})` : ""}`} value={formatUSD(q.subtotal)} />
           <Row label={`Comisión (${rate?.commission_percent ?? 0}%)`} value={formatUSD(q.commission)} />
           <Row label="Envío y manejo" value={formatUSD(q.fee)} />
+          {ship && <Row label="Envío nacional" value="A coordinar" />}
         </div>
         <div className="mt-3 flex items-end justify-between border-t border-neutral-200/70 pt-3">
           <span className="text-sm font-medium">Precio final</span>
@@ -152,7 +174,7 @@ export function QuoteForm({ rates }: { rates: QuoteRate[] }) {
         <p className="flex items-center gap-2 rounded-2xl bg-amber-50 px-4 py-3 text-xs text-amber-800">
           <CalendarClock className="h-4 w-4 shrink-0" />
           <span>
-            Próximo pedido: <b>{nextOrder}</b>. Aparta tu lugar antes de esa fecha.
+            Cierre del próximo pedido: <b>{nextOrder}</b>. Aparta tu lugar antes de esa fecha.
           </span>
         </p>
       )}
@@ -165,6 +187,7 @@ export function QuoteForm({ rates }: { rates: QuoteRate[] }) {
         <MessageCircle className="h-5 w-5" />
         Enviar cotización por WhatsApp
       </button>
+      {!delivery && priceNum > 0 && <p className="-mt-3 text-center text-xs text-neutral-500">Elige cómo quieres recibirlo para enviar tu cotización.</p>}
     </div>
   );
 }

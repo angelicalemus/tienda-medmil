@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { CalendarClock, Megaphone, MessageCircle } from "lucide-react";
 import { saveSettings } from "@/app/actions/admin";
+import { deadlineToInput } from "@/lib/config";
 import type { StoreSettings } from "@/lib/types";
 import { FormMessage, SubmitButton } from "./submit-button";
 
@@ -30,10 +31,10 @@ export function SettingsForm({ settings }: { settings: StoreSettings }) {
       </label>
       <label className="block">
         <span className="mb-1 flex items-center gap-1.5 text-sm font-medium text-neutral-700">
-          <CalendarClock className="h-4 w-4 text-amber-600" /> Fecha del próximo pedido
+          <CalendarClock className="h-4 w-4 text-amber-600" /> Cierre del próximo pedido SHEIN / Temu
         </span>
-        <input name="next_order_date" type="date" defaultValue={settings.next_order_date ?? ""} className="input" />
-        <span className="mt-1 block text-xs text-neutral-500">Déjala vacía para ocultarla.</span>
+        <input name="order_deadline" type="datetime-local" defaultValue={deadlineToInput(settings.order_deadline)} className="input" />
+        <span className="mt-1 block text-xs text-neutral-500">Hora de El Salvador. Activa el banner con cuenta regresiva; déjala vacía para ocultarlo.</span>
       </label>
       <label className="block">
         <span className="mb-1 flex items-center gap-1.5 text-sm font-medium text-neutral-700">

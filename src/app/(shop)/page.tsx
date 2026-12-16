@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowDown, Calculator, MessageCircle, PackageCheck, PackageSearch, ShoppingBag, Wallet, Zap } from "lucide-react";
 import { Button } from "@caeher/meridian-ui";
 import { Catalog } from "@/components/catalog";
+import { DeliverySection } from "@/components/delivery-info";
 import { BrandLogo } from "@/components/brand-logo";
 import { FxHero } from "@/components/fx-hero";
 import { STORE_NAME } from "@/lib/config";
@@ -18,7 +19,7 @@ const PERKS = [
 const STEPS = [
   { icon: Calculator, title: "Cotiza", text: "Pega el enlace de SHEIN o Temu y conoce tu precio final al instante." },
   { icon: Wallet, title: "Aparta con anticipo", text: "Confirmamos por WhatsApp y entra al próximo pedido." },
-  { icon: PackageCheck, title: "Sigue tu pedido", text: "Consulta con tu código cuándo está en tránsito y listo para entrega." },
+  { icon: PackageCheck, title: "Sigue tu pedido", text: "Rastréalo con tu código MED o tu teléfono: confirmado, en camino y listo para entrega." },
 ];
 
 export default async function HomePage() {
@@ -69,6 +70,8 @@ export default async function HomePage() {
         <Catalog products={products} />
       </section>
 
+      <DeliverySection />
+
       <section className="mt-12 rounded-3xl bg-neutral-50 p-5 ring-1 ring-neutral-100 sm:p-8">
         <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-sky-600">Encargos SHEIN / Temu</p>
         <h2 className="mt-1 text-xl font-semibold tracking-tight">¿Cómo funcionan?</h2>
@@ -93,7 +96,7 @@ export default async function HomePage() {
             <Calculator className="h-4 w-4" /> Cotizar mi pedido
           </Link>
           <Link href="/seguimiento" className="btn-primary bg-white text-neutral-900 ring-1 ring-neutral-200">
-            <PackageSearch className="h-4 w-4" /> Ya tengo un pedido
+            <PackageSearch className="h-4 w-4" /> Rastrea tu pedido
           </Link>
         </div>
       </section>

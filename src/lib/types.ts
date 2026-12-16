@@ -11,6 +11,8 @@ export type Product = {
   created_at: string;
 };
 
+export type DeliveryMethod = "metapan" | "santa_ana" | "envio";
+
 export type OrderStatus = "pendiente" | "pedido" | "en_camino" | "listo" | "entregado";
 
 export type Order = {
@@ -24,6 +26,10 @@ export type Order = {
   balance: number;
   status: OrderStatus;
   tracking_code: string | null;
+  phone: string | null;
+  delivery_method: DeliveryMethod | null;
+  delivery_note: string | null;
+  shipping_fee: number;
   created_at: string;
 };
 
@@ -38,7 +44,7 @@ export type QuoteRate = {
 export type StoreSettings = {
   whatsapp_number: string;
   announcement: string | null;
-  next_order_date: string | null;
+  order_deadline: string | null;
 };
 
 export type ActionState = { ok?: boolean; error?: string; message?: string };

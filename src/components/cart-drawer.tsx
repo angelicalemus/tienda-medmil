@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { MessageCircle, Minus, Plus, ShoppingBag, X } from "lucide-react";
 import { Button, confetti } from "@caeher/meridian-ui";
-import { formatUSD, STORE_NAME } from "@/lib/config";
+import { deliveryMeta, formatUSD, STORE_NAME } from "@/lib/config";
+import type { DeliveryMethod } from "@/lib/types";
+import { DeliveryPicker } from "./delivery-picker";
 import { useCart } from "./cart-context";
 import { ProductImage } from "./product-image";
 import { useWhatsApp } from "./store-context";
@@ -32,7 +34,10 @@ export function CartDrawer() {
   const waUrl = useWhatsApp();
   const [step, setStep] = useState<"cart" | "checkout">("cart");
   const [name, setName] = useState("");
-  const [place, setPlace] = useState("");
+  const [delivery, setDelivery] = useState<DeliveryMethod | null>(null);
+  const [address, setAddress] = useState("");
+  const [deliveryError, setDeliveryError] = useState(false);
+  const ship = delivery === "envio";
 
   useEffect(() => {
     if (!open) setStep("cart");
@@ -43,17 +48,24 @@ export function CartDrawer() {
 
   const sendOrder = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!delivery) {
+      setDeliveryError(true);
+      return;
+    }
     const lines = items.map((i, idx) => `${idx + 1}. ${i.name}\n   Talla: ${i.size} · Cant: ${i.qty} · ${formatUSD(i.price * i.qty)}`);
     const msg = [
       `¡Hola ${STORE_NAME}! Quiero hacer este pedido de entrega inmediata:`,
       "",
       ...lines,
       "",
-      `*Total a pagar: ${formatUSD(total)}*`,
+      ship ? `*Total productos: ${formatUSD(total)}* (+ envío a coordinar)` : `*Total a pagar: ${formatUSD(total)}*`,
       "",
       `Nombre: ${name.trim()}`,
-      `Ciudad / punto de entrega: ${place.trim()}`,
-    ].join("\n");
+      `Entrega: ${deliveryMeta(delivery)?.label}`,
+      ship ? `Dirección de envío: ${address.trim()}` : null,
+    ]
+      .filter((l) => l !== null)
+      .join("\n");
     window.open(waUrl(msg), "_blank");
     void confetti({ colors: ["#6ee7b7", "#7dd3fc", "#93c5fd", "#25D366"] });
     clear();
@@ -128,9 +140,22 @@ export function CartDrawer() {
               <Field label="Tu nombre">
                 <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej. María López" className="input" autoComplete="name" />
               </Field>
-              <Field label="Ciudad / punto de entrega">
-                <input required value={place} onChange={(e) => setPlace(e.target.value)} placeholder="Ej. San Salvador, Metrocentro" className="input" />
-              </Field>
+              <div>
+                <span className="mb-1.5 block text-sm font-medium text-neutral-700">Punto de entrega o envío</span>
+                <DeliveryPicker
+                  value={delivery}
+                  onChange={(v) => {
+                    setDelivery(v);
+                    setDeliveryError(false);
+                  }}
+                />
+                {deliveryError && <p className="mt-1.5 text-xs font-medium text-rose-600">Elige dónde quieres recibir tu pedido.</p>}
+              </div>
+              {ship && (
+                <Field label="Ciudad o dirección para el envío">
+                  <input required value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Ej. Chalatenango, barrio El Centro" className="input" />
+                </Field>
+              )}
               <div className="rounded-2xl bg-neutral-50 p-4 text-sm">
                 <p className="mb-2 font-medium">Resumen</p>
                 <ul className="space-y-1 text-neutral-600">
@@ -143,6 +168,12 @@ export function CartDrawer() {
                     </li>
                   ))}
                 </ul>
+                {ship && (
+                  <div className="mt-1 flex justify-between text-neutral-600">
+                    <span>Envío nacional</span>
+                    <span>A coordinar</span>
+                  </div>
+                )}
                 <div className="mt-3 flex justify-between border-t border-neutral-200 pt-3 font-semibold">
                   <span>Total</span>
                   <span>{formatUSD(total)}</span>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ClipboardList, ExternalLink, LogOut, Package, Settings2, TriangleAlert } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle, NoiseOverlay, WaveBackground } from "@caeher/meridian-ui";
+import { Alert, AlertDescription, AlertTitle, NoiseOverlay, StatCard, StatGrid, WaveBackground } from "@caeher/meridian-ui";
 import { BrandLogo } from "@/components/brand-logo";
 import { STORE_WAVE } from "@/components/fx-hero";
 import { logout } from "@/app/actions/admin";
@@ -8,7 +8,7 @@ import { OrdersBoard } from "@/components/admin/orders-board";
 import { ProductsAdmin } from "@/components/admin/products-admin";
 import { RatesForm } from "@/components/admin/rates-form";
 import { SettingsForm } from "@/components/admin/settings-form";
-import { STORE_NAME } from "@/lib/config";
+import { formatUSD, orderGrandTotal, STORE_NAME } from "@/lib/config";
 import { getOrders, getProducts, getRates, getSettings, usingMockData } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +24,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const { tab: raw } = await searchParams;
   const requested = raw === "tarifas" ? "ajustes" : raw;
   const tab = TABS.some((t) => t.id === requested) ? requested! : "pedidos";
+  const [orders, products] = await Promise.all([getOrders(), getProducts()]);
+  const confirmed = orders.filter((o) => o.status !== "pendiente");
+  const sold = confirmed.reduce((acc, o) => acc + orderGrandTotal(o), 0);
+  const receivable = confirmed.reduce((acc, o) => acc + Math.max(o.balance, 0), 0);
+  const active = orders.filter((o) => o.status !== "entregado").length;
+  const inStock = products.filter((p) => !p.is_sold_out && p.stock > 0);
+  const units = inStock.reduce((acc, p) => acc + p.stock, 0);
 
   return (
     <div className="min-h-dvh bg-neutral-50">
@@ -73,8 +80,14 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             <AlertDescription>Estás viendo datos de prueba. Los cambios se pierden al reiniciar el servidor. Configura Supabase para guardar todo de forma permanente.</AlertDescription>
           </Alert>
         )}
-        {tab === "pedidos" && <OrdersBoard orders={await getOrders()} />}
-        {tab === "catalogo" && <ProductsAdmin products={await getProducts()} />}
+        <StatGrid className="mb-5 grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+          <StatCard className="rounded-2xl p-3 sm:p-4" label="Total vendido" value={<span className="text-lg sm:text-2xl">{formatUSD(sold)}</span>} sub={`${confirmed.length} pedidos confirmados`} />
+          <StatCard className="rounded-2xl p-3 sm:p-4" label="Total por cobrar" value={<span className="text-lg text-rose-600 sm:text-2xl">{formatUSD(receivable)}</span>} sub="Saldos pendientes" />
+          <StatCard className="rounded-2xl p-3 sm:p-4" label="Pedidos activos" value={<span className="text-lg sm:text-2xl">{active}</span>} sub="Sin entregar" />
+          <StatCard className="rounded-2xl p-3 sm:p-4" label="Productos en stock" value={<span className="text-lg text-emerald-600 sm:text-2xl">{inStock.length}</span>} sub={`${units} unidades`} />
+        </StatGrid>
+        {tab === "pedidos" && <OrdersBoard orders={orders} />}
+        {tab === "catalogo" && <ProductsAdmin products={products} />}
         {tab === "ajustes" && (
           <div className="grid gap-5 lg:grid-cols-2">
             <SettingsForm settings={await getSettings()} />

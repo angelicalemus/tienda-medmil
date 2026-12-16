@@ -10,14 +10,26 @@ const geistSans = localFont({
   weight: "100 900",
 });
 
+const DESCRIPTION =
+  "Ropa, accesorios, hogar y tecnología con entrega inmediata en Metapán y Santa Ana, envíos a todo El Salvador y encargos personalizados de SHEIN y Temu.";
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
-  title: `${STORE_NAME} · Entrega inmediata y encargos SHEIN / Temu`,
-  description: "Compra productos de entrega inmediata o cotiza tu encargo de SHEIN y Temu en segundos.",
+  metadataBase: process.env.NEXT_PUBLIC_SITE_URL ? new URL(process.env.NEXT_PUBLIC_SITE_URL) : undefined,
+  title: { default: `${STORE_NAME} · Entrega inmediata y encargos SHEIN / Temu`, template: `%s · ${STORE_NAME}` },
+  description: DESCRIPTION,
+  applicationName: STORE_NAME,
   openGraph: {
-    title: STORE_NAME,
-    description: "Entrega inmediata y encargos SHEIN / Temu. Pide por WhatsApp.",
     type: "website",
+    locale: "es_SV",
+    siteName: STORE_NAME,
+    title: `${STORE_NAME} · Ropa, accesorios y más`,
+    description: DESCRIPTION,
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${STORE_NAME} · Ropa, accesorios y más`,
+    description: DESCRIPTION,
   },
 };
 
