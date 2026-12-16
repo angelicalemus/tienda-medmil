@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Calculator, PackageSearch, ShoppingBag, Store } from "lucide-react";
 import { STORE_NAME } from "@/lib/config";
+import { BrandLogo } from "./brand-logo";
 import { useCart } from "./cart-context";
 
 const NAV = [
@@ -19,9 +20,7 @@ export function SiteHeader() {
     <header className="sticky top-0 z-30 border-b border-neutral-100 bg-white/85 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
         <Link href="/" className="flex items-center gap-2">
-          <span className="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-rose-500 to-orange-400 text-sm font-bold text-white">
-            {STORE_NAME.charAt(0).toUpperCase()}
-          </span>
+          <BrandLogo size={36} className="rounded-full ring-1 ring-black/5" />
           <span className="text-base font-semibold tracking-tight">{STORE_NAME}</span>
         </Link>
         <nav className="hidden items-center gap-1 md:flex">

@@ -55,7 +55,7 @@ export function CartDrawer() {
       `Ciudad / punto de entrega: ${place.trim()}`,
     ].join("\n");
     window.open(waUrl(msg), "_blank");
-    void confetti({ colors: ["#fb7185", "#f472b6", "#fdba74", "#25D366"] });
+    void confetti({ colors: ["#6ee7b7", "#7dd3fc", "#93c5fd", "#25D366"] });
     clear();
     setOpen(false);
   };

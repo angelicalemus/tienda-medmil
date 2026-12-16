@@ -11,6 +11,7 @@ const geistSans = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
   title: `${STORE_NAME} · Entrega inmediata y encargos SHEIN / Temu`,
   description: "Compra productos de entrega inmediata o cotiza tu encargo de SHEIN y Temu en segundos.",
   openGraph: {

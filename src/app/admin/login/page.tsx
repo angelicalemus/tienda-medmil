@@ -1,10 +1,10 @@
 "use client";
 
 import { useActionState } from "react";
-import { Lock } from "lucide-react";
 import { Card, CardContent, Input, NoiseOverlay, WaveBackground } from "@caeher/meridian-ui";
 import { login } from "@/app/actions/admin";
 import { FormMessage, SubmitButton } from "@/components/admin/submit-button";
+import { BrandLogo } from "@/components/brand-logo";
 import { STORE_WAVE } from "@/components/fx-hero";
 import { STORE_NAME } from "@/lib/config";
 
@@ -18,9 +18,7 @@ export default function LoginPage() {
         <CardContent className="p-6">
           <form action={action} className="space-y-5">
             <div className="space-y-2 text-center">
-              <span className="fx-noise mx-auto grid h-12 w-12 place-items-center overflow-hidden rounded-full bg-neutral-900 text-white">
-                <Lock className="relative z-[2] h-5 w-5" />
-              </span>
+              <BrandLogo size={96} priority className="mx-auto rounded-2xl ring-1 ring-black/5" />
               <h1 className="text-xl font-semibold">Panel de {STORE_NAME}</h1>
               <p className="text-sm text-muted-foreground">Ingresa la contraseña de administración.</p>
             </div>

@@ -133,9 +133,9 @@ export function QuoteForm({ rates }: { rates: QuoteRate[] }) {
       </label>
       </Step>
 
-      <div className="fx-surface overflow-hidden rounded-3xl bg-gradient-to-br from-rose-50 via-white to-amber-50 p-5 ring-1 ring-neutral-100">
+      <div className="fx-surface overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-50 via-white to-sky-50 p-5 ring-1 ring-neutral-100">
         <NoiseOverlay layer="under" opacity={0.14} />
-        {valid && <BorderBeam size={120} duration={7} colorFrom="#fb7185" colorTo="#fdba74" />}
+        {valid && <BorderBeam size={120} duration={7} colorFrom="#34d399" colorTo="#60a5fa" />}
         <div className="space-y-1.5 text-sm text-neutral-600">
           <Row label={`Precio del producto${q.qty > 1 ? ` (×${q.qty})` : ""}`} value={formatUSD(q.subtotal)} />
           <Row label={`Comisión (${rate?.commission_percent ?? 0}%)`} value={formatUSD(q.commission)} />
@@ -182,7 +182,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   return (
     <section className="space-y-3">
       <h2 className="flex items-center gap-2.5 text-sm font-semibold text-neutral-900">
-        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-gradient-to-br from-rose-500 to-orange-400 text-xs font-bold text-white">
+        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald-400 to-blue-500 text-xs font-bold text-white">
           {n}
         </span>
         {title}

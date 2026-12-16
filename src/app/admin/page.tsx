@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ClipboardList, ExternalLink, LogOut, Package, Settings2, TriangleAlert } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle, NoiseOverlay, WaveBackground } from "@caeher/meridian-ui";
+import { BrandLogo } from "@/components/brand-logo";
 import { STORE_WAVE } from "@/components/fx-hero";
 import { logout } from "@/app/actions/admin";
 import { OrdersBoard } from "@/components/admin/orders-board";
@@ -30,9 +31,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <WaveBackground colors={STORE_WAVE} intensity={0.35} speed={0.15} edges="top" layer="under" />
         <NoiseOverlay layer="under" opacity={0.2} />
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
-          <div>
+          <div className="flex items-center gap-2.5">
+            <BrandLogo size={36} className="rounded-full ring-1 ring-white/20" />
+            <div>
             <p className="text-sm font-semibold leading-tight">{STORE_NAME}</p>
             <p className="text-[11px] leading-tight text-white/60">Panel de administración</p>
+            </div>
           </div>
           <div className="flex items-center gap-2">
             <Link href="/" target="_blank" className="btn-ghost border-white/20 text-white hover:bg-white/10">
